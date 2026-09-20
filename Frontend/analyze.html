@@ -806,7 +806,10 @@
       loading = true; clearError(); clearResults();
       analyzeBtn.disabled = true;
       analyzeBtn.innerHTML = '<span class="spinner"></span> Analyzing…';
-      setStatus("working", "Sending to Gemini Vision — mode: " + mode);
+      setStatus("working", "⏳ Waking up server (first request ~50s)... please wait");
+      setTimeout(() => {
+        if (loading) setStatus("working", "🔍 Analyzing with Gemini Vision...");
+      }, 15000);
       const fd = new FormData(); fd.append("file", file); fd.append("mode", mode);
       try {
         const res = await fetch(API_BASE + "/analyze", { method: "POST", body: fd });
