@@ -1,24 +1,58 @@
 # Vision Codex
 
-Vision Codex is an AI-powered visual code review app.
+AI-powered visual code review for **Security**, **Architecture**, **Performance**, and **Wireframe → React**. The static frontend is on GitHub Pages; the Python API is hosted separately on Render.
 
-## Local development
+## Phase 1: Repair Python on Windows
 
-1. Copy `.env.example` to `.env` and set `GEMINI_API_KEY`.
-2. Start the API from `Backend/`:
+Install Python **3.12** (3.11+ supported). In PowerShell, open the repository folder and run:
 
-   ```powershell
-   python -m uvicorn main:app --reload --port 8080
-   ```
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\setup-windows.ps1
+```
 
-3. Open `Frontend/index.html` in a browser. The frontend defaults to `http://localhost:8080`.
+The script removes/recreates only `.venv`, installs dependencies, and runs offline tests. If you prefer manual setup:
 
-## Deployment
+```powershell
+py -3.12 -m venv .venv
+& .\.venv\Scripts\python.exe -m pip install -r Backend/requirements-dev.txt
+& .\.venv\Scripts\python.exe -m pytest Backend/tests -q
+```
 
-GitHub Pages publishes `Frontend/` through the workflow in `.github/workflows/pages.yml`.
-The FastAPI backend cannot run on GitHub Pages; deploy it separately and set
-`window.VISION_CODEX_API_BASE` before loading the frontend, or update the frontend
-configuration to the deployed API URL. Keep `GEMINI_API_KEY` only in the backend
-hosting provider's environment variables, never in frontend files or Git history.
+## Configure Gemini securely
 
-Website: https://dibyadipto12345-pixel.github.io/Vision-Codex/
+1. Generate your API key in [Google AI Studio](https://aistudio.google.com/apikey). **Never paste the key into GitHub, frontend files, or public chats.**
+2. Copy `.env.example` to `.env` at the **repository root** and set `GEMINI_API_KEY` to your secret. `.env` is gitignored.
+3. The backend uses the supported `google-genai` SDK with the default model `gemini-3.8-flash`. You can override it with `GEMINI_MODEL` if your key requires a different model.
+4. Start the API:
+
+```powershell
+& .\.venv\Scripts\python.exe -m uvicorn main:app --app-dir Backend --reload --port 8080
+```
+
+5. Verify the model name is accessible **with your key**, then test all four modes using a screenshot that is safe to send to Google:
+
+```powershell
+& .\.venv\Scripts\python.exe Backend/check_gemini.py
+& .\.venv\Scripts\python.exe Backend/check_gemini.py --image .\path\to\screenshot.png
+```
+
+The second command makes **four real Gemini requests**, which may count toward your quota or incur billing. The `/health` endpoint only confirms a key is configured; it does not make a remote Gemini call.
+
+## Deploy to your existing Render backend
+
+GitHub Pages publishes `Frontend/` from the `main` branch but **cannot run Python**. On Render deploy `Backend/` as a Docker service using `Backend/Dockerfile`. In the Render environment variable settings, set:
+
+| Variable | Value |
+| --- | --- |
+| `GEMINI_API_KEY` | Your private key (secret, backend only) |
+| `GEMINI_MODEL` | `gemini-3.8-flash` (or another model confirmed by the checker) |
+| `ALLOWED_ORIGINS` | `https://dibyadipto12345-pixel.github.io` |
+| `GEMINI_TIMEOUT_MS` | `90000` |
+
+Redeploy Render **after** the backend updates reach `main`. The current `Frontend/analyze.html` points to `https://vision-codex-uz4v.onrender.com`. If you change the backend address, update `API_BASE` in that frontend file. For local testing, change it to `http://localhost:8080`. **Never publish the key in GitHub Pages.**
+
+## Tests
+
+`python -m pytest Backend/tests -q` tests all four modes offline using a simulated Gemini response, plus invalid image uploads, CORS and malformed outputs. GitHub Actions runs these tests automatically when the branch is pushed or a PR is opened. These tests do **not** substitute for live Gemini checks with your own private key.
+
+Live website: https://dibyadipto12345-pixel.github.io/Vision-Codex/
