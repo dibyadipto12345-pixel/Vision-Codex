@@ -1,5 +1,7 @@
 """Offline FastAPI contract tests. No real API key/network required."""
 import json
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
 import sys
 from pathlib import Path
 
@@ -8,6 +10,7 @@ from fastapi.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import main
+import check_gemini
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"sample-image"
 
@@ -70,3 +73,58 @@ def test_cors():
         })
     assert result.headers.get("access-control-allow-origin") == "https://dibyadipto12345-pixel.github.io"
     assert result.headers.get("access-control-allow-credentials") != "true"
+
+
+@pytest.mark.parametrize("codes, expected_status, attempts", [
+    ([], 200, 1),
+    ([429], 200, 2),
+    ([503, 429], 200, 3),
+    ([504, 503], 200, 3),
+    ([429, 429, 429], 429, 3),
+    ([503, 503, 503], 503, 3),
+    ([403], 502, 1),
+    ([400], 502, 1),
+])
+def test_model_routing(monkeypatch, caplog, codes, expected_status, attempts):
+    from google.genai import errors, types
+    models = ["gemini-4-hydrogen", "gemini-3.5-flash-lite", "gemini-3.8-flash"]
+    failures = [errors.APIError(code, {"error": {"message": "private-details"}}) for code in codes]
+    result = SimpleNamespace(text=json.dumps({
+        "summary": "Dashboard", "findings": [], "generated_code": "export default () => <main />"
+    }))
+    generate = AsyncMock(side_effect=[*failures, result])
+    factory = MagicMock()
+    factory.return_value.aio.__aenter__.return_value.models.generate_content = generate
+    monkeypatch.setattr(main.genai, "Client", factory)
+    with TestClient(main.app) as client:
+        response = client.post("/analyze", data={"mode": "wireframe"},
+                               files={"file": ("ui.png", PNG, "image/png")})
+    assert response.status_code == expected_status
+    assert "private-details" not in caplog.text + response.text
+    assert "fake-test-key" not in caplog.text + response.text
+    assert factory.call_args.kwargs["http_options"].retry_options.attempts == 1
+    calls = [call.kwargs for call in generate.await_args_list]
+    assert [call["model"] for call in calls] == models[:attempts]
+    for call in calls:
+        assert call["contents"][1].inline_data.data == PNG
+        assert call["config"].response_schema is main.WireframePayload
+    assert calls[0]["config"].temperature is None
+    assert calls[0]["config"].thinking_config.thinking_level == types.ThinkingLevel.MEDIUM
+    if expected_status == 200:
+        assert response.json()["generated_code"].startswith("export default")
+
+
+def test_model_checker_does_not_hide_failure_with_backup(monkeypatch, tmp_path):
+    image = tmp_path / "test.png"
+    image.write_bytes(PNG)
+    model = "gemini-3.5-flash-lite"
+    monkeypatch.setattr(sys, "argv", ["check_gemini.py", "--model", model, "--image", str(image)])
+    factory = MagicMock()
+    factory.return_value.__enter__.return_value.models.list.return_value = [
+        SimpleNamespace(name="models/" + model)
+    ]
+    monkeypatch.setattr(check_gemini.genai, "Client", factory)
+    call = AsyncMock(side_effect=TimeoutError())
+    monkeypatch.setattr(check_gemini, "call_gemini", call)
+    assert check_gemini.main() == 1
+    assert call.await_args.kwargs["models"] == (model,)
