@@ -1,39 +1,39 @@
-import os
+"""Vision Codex image analysis API. Keep Gemini credentials server-side."""
 import json
-import re
 import logging
+import os
+from pathlib import Path
 from typing import Literal, Optional
 
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException
+from dotenv import load_dotenv
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-import google.generativeai as genai
+from google import genai
+from google.genai import types
+from pydantic import BaseModel, ValidationError
 
-logging.basicConfig(level=logging.INFO)
+load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=False)
 logger = logging.getLogger("vision-codex")
 
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
-if GEMINI_API_KEY:
-    genai.configure(api_key=GEMINI_API_KEY)
-
-MODEL_NAME = os.environ.get("GEMINI_MODEL", "gemini-1.5-flash")
-raw_origins = os.environ.get("ALLOWED_ORIGINS", "*")
-if raw_origins.strip() == "*":
-    ALLOWED_ORIGINS = ["*"]
-    ALLOW_CREDENTIALS = False
-else:
-    ALLOWED_ORIGINS = [orig.strip() for orig in raw_origins.split(",") if orig.strip()]
-    ALLOW_CREDENTIALS = True
-
+MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+MAX_UPLOAD_BYTES = 8 * 1024 * 1024
+ALLOWED_ORIGINS = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv(
+        "ALLOWED_ORIGINS",
+        "https://dibyadipto12345-pixel.github.io,http://localhost:5500,http://127.0.0.1:5500",
+    ).split(",")
+    if origin.strip()
+]
 AnalysisMode = Literal["security", "architecture", "performance", "wireframe"]
 
-app = FastAPI(title="Vision Codex API", version="1.0.0")
+app = FastAPI(title="Vision Codex API", version="1.1.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
-    allow_credentials=ALLOW_CREDENTIALS,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
 
 
@@ -52,155 +52,118 @@ class AnalysisResponse(BaseModel):
 
 
 PROMPTS = {
-    "security": "You are a senior application security engineer. Examine this image carefully. It may show code, a system architecture diagram, or a flowchart. Identify every security vulnerability you can find.",
-    "architecture": "You are a principal software architect. Examine this system architecture diagram or design sketch. Identify every architectural flaw, single points of failure, missing redundancy, and anti-patterns.",
-    "performance": "You are a performance engineering expert. Examine this code screenshot or system diagram. Identify every performance risk including N+1 queries, missing caching, blocking calls, and inefficient algorithms.",
-    "wireframe": "You are a senior frontend engineer. Examine this wireframe or UI sketch. Produce a complete production-ready React functional component with Tailwind CSS that implements the UI layout shown.",
+    "security": "You are a senior application security engineer. Examine the image, which may show code, architecture, or a flowchart. Report evidence-based security risks and practical mitigations. Do not invent vulnerabilities that are not visible.",
+    "architecture": "You are a principal software architect. Examine the image and identify visible architectural flaws, single points of failure, missing redundancy, and design tradeoffs. Avoid unsupported assumptions.",
+    "performance": "You are a performance engineer. Examine the image and identify visible performance risks, including excessive queries, cache problems, blocking calls, and inefficient algorithms. Avoid guessing about invisible implementation details.",
+    "wireframe": "You are a frontend engineer. Examine the UI sketch and generate a complete React functional component with Tailwind CSS implementing the layout. Put the component source in generated_code.",
 }
-
-FORMAT = """
-You MUST respond with ONLY a valid JSON object. No markdown, no code fences, no explanation text before or after. Just raw JSON.
-
-The JSON must follow this exact structure:
+FORMAT = """Respond ONLY with JSON matching this shape:
 {
-  "summary": "one sentence summary of the analysis",
-  "findings": [
-    {
-      "severity": "CRITICAL",
-      "title": "short title",
-      "explanation": "why this is a problem",
-      "recommendation": "how to fix it"
-    }
-  ],
+  "summary": "A concise assessment",
+  "findings": [{"severity": "HIGH", "title": "Issue title", "explanation": "Evidence", "recommendation": "Action"}],
   "generated_code": null
 }
-
-Severity must be one of: CRITICAL, HIGH, MEDIUM, LOW, PERF, SUGGESTION
-For wireframe mode, put the React component code as a string in generated_code field.
-For all other modes, set generated_code to null.
-If no issues found, return empty findings array.
-Start your response with { and end with }. Nothing else.
+Valid severity: CRITICAL, HIGH, MEDIUM, LOW, PERF, SUGGESTION.
+Return empty findings if no issues. For wireframe mode, generated_code must contain React/Tailwind source; for all other modes set it to null.
+Do not claim an image is secure merely because no issues were detected.
 """
 
 
-def parse_json_response(text: str) -> dict:
-    """Try multiple strategies to extract JSON from model response."""
+def get_api_key() -> str:
+    key = os.getenv("GEMINI_API_KEY", "").strip()
+    return "" if not key or key.startswith("replace-with") else key
+
+
+def detect_image_type(raw: bytes) -> Optional[str]:
+    """Check actual bytes instead of trusting uploaded Content-Type."""
+    if raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if raw.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if len(raw) >= 12 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
+async def call_gemini(*, prompt: str, data: bytes, mime_type: str, key: str) -> str:
+    """Nonblocking Gemini call. Replaceable by a mock in offline tests."""
+    client = genai.Client(
+        api_key=key,
+        http_options=types.HttpOptions(timeout=int(os.getenv("GEMINI_TIMEOUT_MS", "90000"))),
+    )
     try:
-        return json.loads(text.strip())
-    except Exception:
-        pass
-
-    cleaned = re.sub(r"```(?:json)?\s*|\s*```", "", text.strip())
-    try:
-        return json.loads(cleaned.strip())
-    except Exception:
-        pass
-
-    match = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
-    if match:
-        try:
-            return json.loads(match.group(0))
-        except Exception:
-            pass
-
-    start = text.find("{")
-    end = text.rfind("}")
-    if start != -1 and end != -1 and end > start:
-        try:
-            return json.loads(text[start:end+1])
-        except Exception:
-            pass
-
-    logger.error("All JSON parse strategies failed. Raw response: %s", text[:800])
-    raise ValueError("Could not extract JSON from model response")
+        result = await client.aio.models.generate_content(
+            model=MODEL_NAME,
+            contents=[prompt, types.Part.from_bytes(data=data, mime_type=mime_type)],
+            config=types.GenerateContentConfig(
+                temperature=0.1,
+                response_mime_type="application/json",
+            ),
+        )
+        if not result.text:
+            raise ValueError("Gemini returned no text")
+        return result.text
+    finally:
+        await client.aio.aclose()
 
 
 @app.get("/")
 def root():
-    return {
-        "service": "Vision Codex API",
-        "status": "running",
-        "model": MODEL_NAME,
-        "docs": "/docs",
-        "health": "/health"
-    }
+    return {"service": "Vision Codex API", "status": "running", "docs": "/docs", "health": "/health"}
 
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "model": MODEL_NAME, "gemini_ready": bool(GEMINI_API_KEY)}
+    # Reports configuration only, not live access to the model.
+    return {"status": "ok", "model": MODEL_NAME, "gemini_ready": bool(get_api_key())}
 
 
 @app.post("/analyze", response_model=AnalysisResponse)
-async def analyze(
-    file: UploadFile = File(...),
-    mode: AnalysisMode = Form(...),
-):
-    if not GEMINI_API_KEY:
-        raise HTTPException(500, "Server is missing GEMINI_API_KEY")
+async def analyze(file: UploadFile = File(...), mode: AnalysisMode = Form(...)):
+    key = get_api_key()
+    if not key:
+        raise HTTPException(503, "Gemini is not configured on the server")
 
-    allowed_types = {"image/png", "image/jpeg", "image/jpg", "image/webp"}
-    if file.content_type not in allowed_types:
-        raise HTTPException(400, f"Unsupported file type: {file.content_type}")
+    declared_type = (file.content_type or "").lower()
+    if declared_type not in {"image/png", "image/jpeg", "image/jpg", "image/webp"}:
+        raise HTTPException(400, "Supported formats: PNG, JPEG, WebP")
 
-    raw = await file.read()
-    if len(raw) > 8 * 1024 * 1024:
-        raise HTTPException(400, "File too large — max 8MB")
-
-    prompt = PROMPTS[mode] + "\n\n" + FORMAT
-
-    try:
-        model = genai.GenerativeModel(MODEL_NAME)
-        image_part = {"mime_type": file.content_type, "data": raw}
-
-        generation_config = genai.types.GenerationConfig(
-            temperature=0.1,
-            response_mime_type="application/json",
-        )
-
-        result = model.generate_content(
-            [prompt, image_part],
-            generation_config=generation_config,
-        )
-        raw_text = result.text
-        logger.info("Model raw response (first 300 chars): %s", raw_text[:300])
-
-    except Exception as exc:
-        logger.exception("Gemini API call failed")
-        raise HTTPException(502, f"Model request failed: {exc}")
+    raw = await file.read(MAX_UPLOAD_BYTES + 1)
+    if not raw:
+        raise HTTPException(400, "Image is empty")
+    if len(raw) > MAX_UPLOAD_BYTES:
+        raise HTTPException(413, "Image exceeds the 8 MB limit")
+    actual_type = detect_image_type(raw)
+    if actual_type is None or (
+        declared_type != actual_type
+        and not (declared_type == "image/jpg" and actual_type == "image/jpeg")
+    ):
+        raise HTTPException(400, "Image data does not match the uploaded file type")
 
     try:
-        parsed = parse_json_response(raw_text)
+        raw_text = await call_gemini(
+            prompt=PROMPTS[mode] + "\n\n" + FORMAT,
+            data=raw,
+            mime_type=actual_type,
+            key=key,
+        )
     except Exception:
-        return AnalysisResponse(
-            mode=mode,
-            summary="Analysis completed but response format was unexpected.",
-            findings=[Finding(
-                severity="SUGGESTION",
-                title="Raw model response",
-                explanation=raw_text[:500],
-                recommendation="Try again — the model occasionally returns unstructured responses.",
-            )],
-            generated_code=None,
-        )
+        # Never log uploaded source, full model output, or an SDK exception containing secrets.
+        logger.error("Gemini request failed (mode=%s)", mode)
+        raise HTTPException(502, "Gemini request failed; check backend model and API key") from None
 
-    findings_raw = parsed.get("findings", [])
-    findings = []
-    for f in findings_raw:
-        try:
-            findings.append(Finding(**f))
-        except Exception:
-            continue
-
-    return AnalysisResponse(
-        mode=mode,
-        summary=parsed.get("summary", "Analysis complete."),
-        findings=findings,
-        generated_code=parsed.get("generated_code"),
-    )
+    try:
+        parsed = json.loads(raw_text.strip())
+        response = AnalysisResponse.model_validate({**parsed, "mode": mode})
+        if mode == "wireframe" and not response.generated_code:
+            raise ValueError("Wireframe mode requires generated code")
+        return response
+    except (ValueError, ValidationError, TypeError):
+        # Bad AI output is an error, never a fake successful/clean analysis.
+        logger.warning("Gemini returned invalid JSON or schema (mode=%s)", mode)
+        raise HTTPException(502, "Gemini returned an invalid analysis. Please retry") from None
 
 
 if __name__ == "__main__":
     import uvicorn
-    port = int(os.environ.get("PORT", 8080))
-    uvicorn.run(app, host="0.0.0.0", port=port)
+    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "8080")))
