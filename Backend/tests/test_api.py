@@ -18,8 +18,8 @@ def fake_key(monkeypatch):
 @pytest.mark.parametrize("mode", ["security", "architecture", "performance", "wireframe"])
 def test_analysis_modes(monkeypatch, mode):
     seen = {}
-    async def fake_generate(*, prompt, data, mime_type, key):
-        seen.update(prompt=prompt, data=data, mime_type=mime_type, key=key)
+    async def fake_generate(*, prompt, data, mime_type, key, mode):
+        seen.update(prompt=prompt, data=data, mime_type=mime_type, key=key, mode=mode)
         code = "export default function UI(){return <div />;}" if mode == "wireframe" else None
         return json.dumps({"summary": "Finished", "findings": [], "generated_code": code})
     monkeypatch.setattr(main, "call_gemini", fake_generate)
@@ -31,6 +31,7 @@ def test_analysis_modes(monkeypatch, mode):
     assert seen["mime_type"] == "image/png"
     assert seen["data"] == PNG
     assert seen["key"] == "fake-test-key"
+    assert seen["mode"] == mode
     assert main.PROMPTS[mode] in seen["prompt"]
 
 @pytest.mark.parametrize("content,mime,status", [
