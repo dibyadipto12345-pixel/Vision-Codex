@@ -10,7 +10,7 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from google import genai
 from google.genai import types
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=False)
 logger = logging.getLogger("vision-codex")
@@ -51,23 +51,24 @@ class AnalysisResponse(BaseModel):
     generated_code: Optional[str] = None
 
 
+class GeminiPayload(BaseModel):
+    summary: str
+    findings: list[Finding]
+    generated_code: Optional[str] = None
+
+
+class WireframePayload(BaseModel):
+    summary: str
+    findings: list[Finding]
+    generated_code: str = Field(description="Complete React functional component source using Tailwind CSS")
+
+
 PROMPTS = {
     "security": "You are a senior application security engineer. Examine the image, which may show code, architecture, or a flowchart. Report evidence-based security risks and practical mitigations. Do not invent vulnerabilities that are not visible.",
     "architecture": "You are a principal software architect. Examine the image and identify visible architectural flaws, single points of failure, missing redundancy, and design tradeoffs. Avoid unsupported assumptions.",
     "performance": "You are a performance engineer. Examine the image and identify visible performance risks, including excessive queries, cache problems, blocking calls, and inefficient algorithms. Avoid guessing about invisible implementation details.",
     "wireframe": "You are a frontend engineer. Examine the UI sketch and generate a complete React functional component with Tailwind CSS implementing the layout. Put the component source in generated_code.",
 }
-FORMAT = """Respond ONLY with JSON matching this shape:
-{
-  "summary": "A concise assessment",
-  "findings": [{"severity": "HIGH", "title": "Issue title", "explanation": "Evidence", "recommendation": "Action"}],
-  "generated_code": null
-}
-Valid severity: CRITICAL, HIGH, MEDIUM, LOW, PERF, SUGGESTION.
-Return empty findings if no issues. For wireframe mode, generated_code must contain React/Tailwind source; for all other modes set it to null.
-Do not claim an image is secure merely because no issues were detected.
-"""
-
 
 def get_api_key() -> str:
     key = os.getenv("GEMINI_API_KEY", "").strip()
@@ -85,7 +86,7 @@ def detect_image_type(raw: bytes) -> Optional[str]:
     return None
 
 
-async def call_gemini(*, prompt: str, data: bytes, mime_type: str, key: str) -> str:
+async def call_gemini(*, prompt: str, data: bytes, mime_type: str, key: str, mode: AnalysisMode) -> str:
     """Nonblocking Gemini call. Replaceable by a mock in offline tests."""
     client = genai.Client(
         api_key=key,
@@ -98,6 +99,7 @@ async def call_gemini(*, prompt: str, data: bytes, mime_type: str, key: str) -> 
             config=types.GenerateContentConfig(
                 temperature=0.1,
                 response_mime_type="application/json",
+                response_schema=WireframePayload if mode == "wireframe" else GeminiPayload,
             ),
         )
         if not result.text:
@@ -142,10 +144,11 @@ async def analyze(file: UploadFile = File(...), mode: AnalysisMode = Form(...)):
 
     try:
         raw_text = await call_gemini(
-            prompt=PROMPTS[mode] + "\n\n" + FORMAT,
+            prompt=PROMPTS[mode],
             data=raw,
             mime_type=actual_type,
             key=key,
+            mode=mode,
         )
     except Exception as exc:
         # Log only the exception class and numeric HTTP code. Provider messages may
