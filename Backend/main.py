@@ -147,9 +147,12 @@ async def analyze(file: UploadFile = File(...), mode: AnalysisMode = Form(...)):
             mime_type=actual_type,
             key=key,
         )
-    except Exception:
-        # Never log uploaded source, full model output, or an SDK exception containing secrets.
-        logger.error("Gemini request failed (mode=%s)", mode)
+    except Exception as exc:
+        # Log only the exception class and numeric HTTP code. Provider messages may
+        # include credentials or uploaded content and must not enter application logs.
+        code = getattr(exc, "code", None)
+        logger.error("Gemini request failed (mode=%s, error=%s, code=%s)",
+                     mode, type(exc).__name__, code if isinstance(code, int) else "n/a")
         raise HTTPException(502, "Gemini request failed; check backend model and API key") from None
 
     try:
