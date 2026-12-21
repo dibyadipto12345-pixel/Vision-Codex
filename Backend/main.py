@@ -59,12 +59,9 @@ class AnalysisResponse(BaseModel):
 class GeminiPayload(BaseModel):
     summary: str
     findings: list[Finding]
-    generated_code: Optional[str] = None
 
 
-class WireframePayload(BaseModel):
-    summary: str
-    findings: list[Finding]
+class WireframePayload(GeminiPayload):
     generated_code: str = Field(description="Complete React functional component source using Tailwind CSS")
 
 
@@ -186,8 +183,11 @@ async def analyze(file: UploadFile = File(...), mode: AnalysisMode = Form(...)):
 
     try:
         parsed = json.loads(raw_text.strip())
+        if mode != "wireframe" and isinstance(parsed, dict):
+            # Only wireframes use the component view. Keep review findings visible.
+            parsed.pop("generated_code", None)
         response = AnalysisResponse.model_validate({**parsed, "mode": mode})
-        if mode == "wireframe" and not response.generated_code:
+        if mode == "wireframe" and not (response.generated_code or "").strip():
             raise ValueError("Wireframe mode requires generated code")
         return response
     except (ValueError, ValidationError, TypeError):

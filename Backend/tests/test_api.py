@@ -23,7 +23,7 @@ def test_analysis_modes(monkeypatch, mode):
     seen = {}
     async def fake_generate(*, prompt, data, mime_type, key, mode):
         seen.update(prompt=prompt, data=data, mime_type=mime_type, key=key, mode=mode)
-        code = "export default function UI(){return <div />;}" if mode == "wireframe" else None
+        code = "export default function UI(){return <div />;}" if mode == "wireframe" else "print(123)"
         return json.dumps({"summary": "Finished", "findings": [], "generated_code": code})
     monkeypatch.setattr(main, "call_gemini", fake_generate)
     with TestClient(main.app) as client:
@@ -31,6 +31,10 @@ def test_analysis_modes(monkeypatch, mode):
     assert response.status_code == 200
     assert response.json()["mode"] == mode
     assert response.json()["summary"] == "Finished"
+    if mode == "wireframe":
+        assert response.json()["generated_code"].startswith("export default")
+    else:
+        assert response.json()["generated_code"] is None
     assert seen["mime_type"] == "image/png"
     assert seen["data"] == PNG
     assert seen["key"] == "fake-test-key"
