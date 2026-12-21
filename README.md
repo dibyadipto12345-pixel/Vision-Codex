@@ -22,7 +22,7 @@ py -3.12 -m venv .venv
 
 1. Generate your API key in [Google AI Studio](https://aistudio.google.com/apikey). **Never paste the key into GitHub, frontend files, or public chats.**
 2. Copy `.env.example` to `.env` at the **repository root** and set `GEMINI_API_KEY` to your secret. `.env` is gitignored.
-3. The backend uses the supported `google-genai` SDK with the default model `gemini-3.8-flash`. You can override it with `GEMINI_MODEL` if your key requires a different model.
+3. The backend uses the supported `google-genai` SDK with the default model `gemini-4-hydrogen`. On rate limits (429), temporary unavailability (503) or a timeout, it tries `gemini-3.5-flash-lite`, then `gemini-3.8-flash`. Each model gets one attempt within a shared 90-second budget. An invalid key or malformed request stops immediately. A shared quota limit can affect every model.
 4. Start the API:
 
 ```powershell
@@ -36,7 +36,7 @@ py -3.12 -m venv .venv
 & .\.venv\Scripts\python.exe Backend/check_gemini.py --image .\path\to\screenshot.png
 ```
 
-The second command makes **four real Gemini requests**, which may count toward your quota or incur billing. The `/health` endpoint only confirms a key is configured; it does not make a remote Gemini call.
+The checker uses only the primary model by default. Add `--model gemini-3.5-flash-lite` or `--model gemini-3.8-flash` to check a backup in isolation. The image command makes up to **four real Gemini requests**, which may count toward your quota or incur billing. The `/health` endpoint only confirms a key is configured; it does not make a remote Gemini call.
 
 ## Deploy to your existing Render backend
 
@@ -45,7 +45,8 @@ GitHub Pages publishes `Frontend/` from the `main` branch but **cannot run Pytho
 | Variable | Value |
 | --- | --- |
 | `GEMINI_API_KEY` | Your private key (secret, backend only) |
-| `GEMINI_MODEL` | `gemini-3.8-flash` (or another model confirmed by the checker) |
+| `GEMINI_MODEL` | `gemini-4-hydrogen` |
+| `GEMINI_FALLBACK_MODELS` | `gemini-3.5-flash-lite,gemini-3.8-flash` by default. Set to empty to disable fallback. |
 | `ALLOWED_ORIGINS` | `https://dibyadipto12345-pixel.github.io` |
 | `GEMINI_TIMEOUT_MS` | `90000` |
 

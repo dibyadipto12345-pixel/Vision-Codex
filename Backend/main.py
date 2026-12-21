@@ -1,4 +1,5 @@
 """Vision Codex image analysis API. Keep Gemini credentials server-side."""
+import asyncio
 import json
 import logging
 import os
@@ -9,13 +10,17 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from google import genai
-from google.genai import types
+from google.genai import errors, types
 from pydantic import BaseModel, Field, ValidationError
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=False)
-logger = logging.getLogger("vision-codex")
+logger = logging.getLogger("uvicorn.error.vision-codex")
 
-MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+HYDROGEN = "gemini-4-hydrogen"
+MODEL_NAME = os.getenv("GEMINI_MODEL", "").strip() or HYDROGEN
+FALLBACKS = os.getenv("GEMINI_FALLBACK_MODELS", "gemini-3.5-flash-lite,gemini-3.8-flash")
+MODELS = tuple(dict.fromkeys([MODEL_NAME, *(m.strip() for m in FALLBACKS.split(",") if m.strip())]))
+TIMEOUT_MS = int(os.getenv("GEMINI_TIMEOUT_MS", "90000"))
 MAX_UPLOAD_BYTES = 8 * 1024 * 1024
 ALLOWED_ORIGINS = [
     origin.strip().rstrip("/")
@@ -86,27 +91,43 @@ def detect_image_type(raw: bytes) -> Optional[str]:
     return None
 
 
-async def call_gemini(*, prompt: str, data: bytes, mime_type: str, key: str, mode: AnalysisMode) -> str:
-    """Nonblocking Gemini call. Replaceable by a mock in offline tests."""
-    client = genai.Client(
-        api_key=key,
-        http_options=types.HttpOptions(timeout=int(os.getenv("GEMINI_TIMEOUT_MS", "90000"))),
+async def call_gemini(*, prompt: str, data: bytes, mime_type: str, key: str,
+                      mode: AnalysisMode, models: tuple[str, ...] = MODELS) -> str:
+    """Try each configured model once within one shared request deadline."""
+    options = types.HttpOptions(
+        timeout=TIMEOUT_MS, retry_options=types.HttpRetryOptions(attempts=1)
     )
-    try:
-        result = await client.aio.models.generate_content(
-            model=MODEL_NAME,
-            contents=[prompt, types.Part.from_bytes(data=data, mime_type=mime_type)],
-            config=types.GenerateContentConfig(
-                temperature=0.1,
-                response_mime_type="application/json",
-                response_schema=WireframePayload if mode == "wireframe" else GeminiPayload,
-            ),
-        )
-        if not result.text:
-            raise ValueError("Gemini returned no text")
-        return result.text
-    finally:
-        await client.aio.aclose()
+    image = types.Part.from_bytes(data=data, mime_type=mime_type)
+    schema = WireframePayload if mode == "wireframe" else GeminiPayload
+    async with genai.Client(api_key=key, http_options=options).aio as client:
+        async with asyncio.timeout(TIMEOUT_MS / 1000):
+            for index, model in enumerate(models):
+                config = types.GenerateContentConfig(
+                    response_mime_type="application/json", response_schema=schema,
+                )
+                if model == HYDROGEN:
+                    config.thinking_config = types.ThinkingConfig(thinking_level="MEDIUM")
+                else:
+                    config.temperature = 0.1
+
+                try:
+                    # Reserve time for backups even if a model never responds.
+                    async with asyncio.timeout(TIMEOUT_MS / 1000 / len(models)):
+                        result = await client.models.generate_content(
+                            model=model, contents=[prompt, image], config=config,
+                        )
+                except (errors.APIError, TimeoutError) as exc:
+                    code = 504 if isinstance(exc, TimeoutError) else exc.code
+                    if code not in (429, 503, 504) or index + 1 == len(models):
+                        raise
+                    logger.warning("Gemini fallback mode=%s model=%s code=%s next=%s",
+                                   mode, model, code, models[index + 1])
+                    continue
+                if not result.text:
+                    raise ValueError("Gemini returned no text")
+                logger.info("Gemini response mode=%s model=%s", mode, model)
+                return result.text
+    raise ValueError("No Gemini models configured")
 
 
 @app.get("/")
@@ -117,7 +138,8 @@ def root():
 @app.get("/health")
 def health():
     # Reports configuration only, not live access to the model.
-    return {"status": "ok", "model": MODEL_NAME, "gemini_ready": bool(get_api_key())}
+    return {"status": "ok", "model": MODEL_NAME, "fallback_models": MODELS[1:],
+            "gemini_ready": bool(get_api_key())}
 
 
 @app.post("/analyze", response_model=AnalysisResponse)
@@ -156,6 +178,10 @@ async def analyze(file: UploadFile = File(...), mode: AnalysisMode = Form(...)):
         code = getattr(exc, "code", None)
         logger.error("Gemini request failed (mode=%s, error=%s, code=%s)",
                      mode, type(exc).__name__, code if isinstance(code, int) else "n/a")
+        if code == 429:
+            raise HTTPException(429, "Analysis limit reached. Please try again later.") from None
+        if code in (503, 504) or isinstance(exc, TimeoutError):
+            raise HTTPException(503, "Analysis temporarily unavailable. Please retry shortly.") from None
         raise HTTPException(502, "Gemini request failed; check backend model and API key") from None
 
     try:
