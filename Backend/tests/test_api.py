@@ -1,5 +1,7 @@
 """Offline FastAPI contract tests. No real API key/network required."""
 import json
+from io import BytesIO
+from PIL import Image
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 import sys
@@ -12,7 +14,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import main
 import check_gemini
 
-PNG = b"\x89PNG\r\n\x1a\n" + b"sample-image"
+def make_png(width=8, height=8):
+    output = BytesIO()
+    Image.new("RGB", (width, height), "white").save(output, format="PNG")
+    return output.getvalue()
+
+PNG = make_png()
 
 @pytest.fixture(autouse=True)
 def fake_key(monkeypatch):
@@ -52,6 +59,33 @@ def test_bad_upload(content, mime, status):
     with TestClient(main.app) as client:
         response = client.post("/analyze", data={"mode":"security"}, files={"file":("x.png",content,mime)})
     assert response.status_code == status
+
+@pytest.mark.parametrize("content,mime", [
+    (b"\x89PNG\r\n\x1a\n" + b"truncated", "image/png"),
+    (b"\xff\xd8\xff" + b"truncated", "image/jpeg"),
+])
+def test_corrupt_image_with_valid_magic_is_rejected(monkeypatch, content, mime):
+    generate = AsyncMock()
+    monkeypatch.setattr(main, "call_gemini", generate)
+    with TestClient(main.app) as client:
+        response = client.post("/analyze", data={"mode": "security"},
+                               files={"file": ("broken.png", content, mime)})
+    assert response.status_code == 400
+    assert "corrupt" in response.json()["detail"].lower()
+    generate.assert_not_awaited()
+
+
+def test_image_exceeds_pixel_limit_without_gemini(monkeypatch):
+    # A small, highly compressed PNG can still expand beyond safe decode limits.
+    monkeypatch.setattr(main, "MAX_IMAGE_PIXELS", 32)
+    generate = AsyncMock()
+    monkeypatch.setattr(main, "call_gemini", generate)
+    with TestClient(main.app) as client:
+        response = client.post("/analyze", data={"mode": "security"},
+                               files={"file": ("large.png", make_png(8, 8), "image/png")})
+    assert response.status_code == 400
+    generate.assert_not_awaited()
+
 
 def test_unconfigured_key(monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY")
