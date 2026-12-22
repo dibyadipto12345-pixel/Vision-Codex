@@ -2,6 +2,7 @@
 import asyncio
 import json
 import logging
+from io import BytesIO
 import os
 from pathlib import Path
 from typing import Literal, Optional
@@ -11,6 +12,7 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from google import genai
 from google.genai import errors, types
+from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field, ValidationError
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=False)
@@ -22,6 +24,9 @@ FALLBACKS = os.getenv("GEMINI_FALLBACK_MODELS", "gemini-3.5-flash-lite,gemini-3.
 MODELS = tuple(dict.fromkeys([MODEL_NAME, *(m.strip() for m in FALLBACKS.split(",") if m.strip())]))
 TIMEOUT_MS = int(os.getenv("GEMINI_TIMEOUT_MS", "90000"))
 MAX_UPLOAD_BYTES = 8 * 1024 * 1024
+MAX_IMAGE_PIXELS = 20_000_000
+# Pillow's decompression-bomb guard rejects absurd dimensions before decoding.
+Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
 ALLOWED_ORIGINS = [
     origin.strip().rstrip("/")
     for origin in os.getenv(
@@ -86,6 +91,22 @@ def detect_image_type(raw: bytes) -> Optional[str]:
     if len(raw) >= 12 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
         return "image/webp"
     return None
+
+
+
+def validate_image(raw: bytes, mime_type: str) -> None:
+    """Fully decode a supported image; do not trust magic bytes alone."""
+    expected = {"image/png": "PNG", "image/jpeg": "JPEG", "image/webp": "WEBP"}[mime_type]
+    try:
+        with Image.open(BytesIO(raw)) as image:
+            if image.format != expected:
+                raise ValueError("Image format does not match its content")
+            width, height = image.size
+            if width < 1 or height < 1 or width * height > MAX_IMAGE_PIXELS:
+                raise ValueError("Image dimensions exceed the 20-megapixel limit")
+            image.load()  # Detect corrupt or truncated image content.
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+        raise HTTPException(400, "Image is corrupt, unsupported, or exceeds 20 megapixels") from None
 
 
 async def call_gemini(*, prompt: str, data: bytes, mime_type: str, key: str,
@@ -160,6 +181,7 @@ async def analyze(file: UploadFile = File(...), mode: AnalysisMode = Form(...)):
         and not (declared_type == "image/jpg" and actual_type == "image/jpeg")
     ):
         raise HTTPException(400, "Image data does not match the uploaded file type")
+    await asyncio.to_thread(validate_image, raw, actual_type)
 
     try:
         raw_text = await call_gemini(
@@ -179,7 +201,7 @@ async def analyze(file: UploadFile = File(...), mode: AnalysisMode = Form(...)):
             raise HTTPException(429, "Analysis limit reached. Please try again later.") from None
         if code in (503, 504) or isinstance(exc, TimeoutError):
             raise HTTPException(503, "Analysis temporarily unavailable. Please retry shortly.") from None
-        raise HTTPException(502, "Gemini request failed; check backend model and API key") from None
+        raise HTTPException(502, "Analysis service failed. Please retry or contact support.") from None
 
     try:
         parsed = json.loads(raw_text.strip())
