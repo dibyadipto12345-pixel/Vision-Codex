@@ -61,8 +61,8 @@ def test_bad_upload(content, mime, status):
     assert response.status_code == status
 
 @pytest.mark.parametrize("content,mime", [
-    (b"\\x89PNG\\r\\n\\x1a\\n" + b"truncated", "image/png"),
-    (b"\\xff\\xd8\\xff" + b"truncated", "image/jpeg"),
+    (b"\x89PNG\r\n\x1a\n" + b"truncated", "image/png"),
+    (b"\xff\xd8\xff" + b"truncated", "image/jpeg"),
 ])
 def test_corrupt_image_with_valid_magic_is_rejected(monkeypatch, content, mime):
     generate = AsyncMock()
