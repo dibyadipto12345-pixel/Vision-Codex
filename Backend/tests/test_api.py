@@ -166,3 +166,80 @@ def test_model_checker_does_not_hide_failure_with_backup(monkeypatch, tmp_path):
     monkeypatch.setattr(check_gemini, "call_gemini", call)
     assert check_gemini.main() == 1
     assert call.await_args.kwargs["models"] == (model,)
+
+
+def test_sliding_window_gate_and_concurrency():
+    gate = main.AnalysisGate(limit=2, window_seconds=60, max_concurrent=1)
+    assert gate.reserve("client-a", now=100) == (None, 0)
+    assert gate.reserve("client-b", now=101) == (503, 2)
+    gate.release()
+    assert gate.reserve("client-a", now=102) == (None, 0)
+    gate.release()
+    assert gate.reserve("client-a", now=103) == (429, 57)
+    assert gate.reserve("client-b", now=103) == (None, 0)
+    gate.release()
+    assert gate.reserve("client-a", now=161) == (None, 0)
+    gate.release()
+
+
+def test_rate_limited_request_rejected_before_model_and_ignores_forged_ip(monkeypatch):
+    monkeypatch.setattr(main, "analysis_gate", main.AnalysisGate(
+        limit=2, window_seconds=600, max_concurrent=2
+    ))
+    model = AsyncMock(return_value=json.dumps({"summary": "Done", "findings": []}))
+    monkeypatch.setattr(main, "call_gemini", model)
+    with TestClient(main.app) as client:
+        for index in range(2):
+            response = client.post("/analyze", data={"mode": "security"},
+                                   files={"file": ("valid.png", PNG, "image/png")},
+                                   headers={"X-Forwarded-For": f"10.0.0.{index}"})
+            assert response.status_code == 200
+        response = client.post("/analyze", data={"mode": "security"},
+                               files={"file": ("valid.png", PNG, "image/png")},
+                               headers={"X-Forwarded-For": "10.0.0.200"})
+        assert response.status_code == 429
+        assert int(response.headers["Retry-After"]) > 0
+    assert model.await_count == 2
+
+
+def test_invalid_upload_does_not_spend_client_quota(monkeypatch):
+    monkeypatch.setattr(main, "analysis_gate", main.AnalysisGate(
+        limit=1, window_seconds=600, max_concurrent=1
+    ))
+    model = AsyncMock(return_value=json.dumps({"summary": "Done", "findings": []}))
+    monkeypatch.setattr(main, "call_gemini", model)
+    with TestClient(main.app) as client:
+        invalid = client.post("/analyze", data={"mode": "security"},
+                              files={"file": ("invalid.png", b"invalid", "image/png")})
+        assert invalid.status_code == 400
+        valid = client.post("/analyze", data={"mode": "security"},
+                            files={"file": ("valid.png", PNG, "image/png")})
+        assert valid.status_code == 200
+    model.assert_awaited_once()
+
+
+def test_request_timeout_frees_slot_and_sets_retry_after(monkeypatch):
+    import asyncio
+
+    monkeypatch.setattr(main, "analysis_gate", main.AnalysisGate(
+        limit=3, window_seconds=600, max_concurrent=1
+    ))
+    monkeypatch.setattr(main, "TIMEOUT_MS", 10)
+
+    async def too_slow(**kwargs):
+        await asyncio.sleep(0.1)
+
+    monkeypatch.setattr(main, "call_gemini", too_slow)
+    with TestClient(main.app) as client:
+        timed_out = client.post("/analyze", data={"mode": "security"},
+                                files={"file": ("valid.png", PNG, "image/png")})
+        assert timed_out.status_code == 503
+        assert timed_out.headers["Retry-After"] == "10"
+
+        async def succeeds(**kwargs):
+            return json.dumps({"summary": "Done", "findings": []})
+
+        monkeypatch.setattr(main, "call_gemini", succeeds)
+        retry = client.post("/analyze", data={"mode": "security"},
+                             files={"file": ("valid.png", PNG, "image/png")})
+        assert retry.status_code == 200
