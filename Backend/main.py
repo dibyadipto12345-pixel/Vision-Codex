@@ -1,14 +1,18 @@
 """Vision Codex image analysis API. Keep Gemini credentials server-side."""
 import asyncio
+from collections import deque
 import json
 import logging
 from io import BytesIO
+import math
+import threading
+import time
 import os
 from pathlib import Path
 from typing import Literal, Optional
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from google import genai
 from google.genai import errors, types
@@ -25,6 +29,10 @@ MODELS = tuple(dict.fromkeys([MODEL_NAME, *(m.strip() for m in FALLBACKS.split("
 TIMEOUT_MS = int(os.getenv("GEMINI_TIMEOUT_MS", "90000"))
 MAX_UPLOAD_BYTES = 8 * 1024 * 1024
 MAX_IMAGE_PIXELS = 20_000_000
+# A small, deployment-wide budget. These limits are in-process, not shared by replicas.
+RATE_LIMIT_REQUESTS = max(1, int(os.getenv("RATE_LIMIT_REQUESTS", "12")))
+RATE_LIMIT_WINDOW_SECONDS = max(1, int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "600")))
+MAX_CONCURRENT_ANALYSES = max(1, int(os.getenv("MAX_CONCURRENT_ANALYSES", "2")))
 # Pillow's decompression-bomb guard rejects absurd dimensions before decoding.
 Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
 ALLOWED_ORIGINS = [
@@ -148,6 +156,60 @@ async def call_gemini(*, prompt: str, data: bytes, mime_type: str, key: str,
     raise ValueError("No Gemini models configured")
 
 
+class AnalysisGate:
+    """Atomic per-client sliding window + global in-flight cap.
+
+    Charge only valid images. No retries for rejected requests. In-memory state is
+    appropriate for the current single-process Render service, not multi-replica hosting.
+    """
+
+    def __init__(self, limit: int, window_seconds: int, max_concurrent: int):
+        self.limit = limit
+        self.window_seconds = window_seconds
+        self.max_concurrent = max_concurrent
+        self._lock = threading.Lock()
+        self._requests: dict[str, deque[float]] = {}
+        self._in_flight = 0
+
+    def reserve(self, client_id: str, *, now: Optional[float] = None) -> tuple[Optional[int], int]:
+        """Return (HTTP status, Retry-After seconds), or (None, 0) on admission."""
+        current = time.monotonic() if now is None else now
+        with self._lock:
+            # Purge expired entries; bounds memory under occasional anonymous traffic.
+            for key in list(self._requests):
+                queue = self._requests[key]
+                while queue and current - queue[0] >= self.window_seconds:
+                    queue.popleft()
+                if not queue:
+                    del self._requests[key]
+
+            requests = self._requests.get(client_id)
+            if requests and len(requests) >= self.limit:
+                remaining = max(1, math.ceil(self.window_seconds - (current - requests[0])))
+                return 429, remaining
+
+            if self._in_flight >= self.max_concurrent:
+                return 503, 2
+
+            if requests is None:
+                requests = deque()
+                self._requests[client_id] = requests
+            requests.append(current)
+            self._in_flight += 1
+            return None, 0
+
+    def release(self) -> None:
+        with self._lock:
+            if self._in_flight <= 0:
+                raise RuntimeError("AnalysisGate released without a reservation")
+            self._in_flight -= 1
+
+
+analysis_gate = AnalysisGate(
+    RATE_LIMIT_REQUESTS, RATE_LIMIT_WINDOW_SECONDS, MAX_CONCURRENT_ANALYSES
+)
+
+
 @app.get("/")
 def root():
     return {"service": "Vision Codex API", "status": "running", "docs": "/docs", "health": "/health"}
@@ -161,7 +223,7 @@ def health():
 
 
 @app.post("/analyze", response_model=AnalysisResponse)
-async def analyze(file: UploadFile = File(...), mode: AnalysisMode = Form(...)):
+async def analyze(request: Request, file: UploadFile = File(...), mode: AnalysisMode = Form(...)):
     key = get_api_key()
     if not key:
         raise HTTPException(503, "Gemini is not configured on the server")
@@ -183,25 +245,46 @@ async def analyze(file: UploadFile = File(...), mode: AnalysisMode = Form(...)):
         raise HTTPException(400, "Image data does not match the uploaded file type")
     await asyncio.to_thread(validate_image, raw, actual_type)
 
-    try:
-        raw_text = await call_gemini(
-            prompt=PROMPTS[mode],
-            data=raw,
-            mime_type=actual_type,
-            key=key,
-            mode=mode,
+    # Use ASGI's resolved client IP, never user-supplied X-Forwarded-For headers.
+    # Uvicorn must be configured with a trusted proxy for correct real-client IPs.
+    client_ip = request.client.host if request.client else "unknown"
+    rejected, retry_after = analysis_gate.reserve(client_ip)
+    if rejected is not None:
+        message = ("Request limit reached. Please retry later." if rejected == 429
+                   else "Server is busy. Please retry shortly.")
+        raise HTTPException(
+            rejected, message, headers={"Retry-After": str(retry_after)}
         )
-    except Exception as exc:
-        # Log only the exception class and numeric HTTP code. Provider messages may
-        # include credentials or uploaded content and must not enter application logs.
-        code = getattr(exc, "code", None)
-        logger.error("Gemini request failed (mode=%s, error=%s, code=%s)",
-                     mode, type(exc).__name__, code if isinstance(code, int) else "n/a")
-        if code == 429:
-            raise HTTPException(429, "Analysis limit reached. Please try again later.") from None
-        if code in (503, 504) or isinstance(exc, TimeoutError):
-            raise HTTPException(503, "Analysis temporarily unavailable. Please retry shortly.") from None
-        raise HTTPException(502, "Analysis service failed. Please retry or contact support.") from None
+
+    try:
+        try:
+            # Also guards mocked or alternative providers that don't honor SDK timeouts.
+            async with asyncio.timeout(TIMEOUT_MS / 1000):
+                raw_text = await call_gemini(
+                    prompt=PROMPTS[mode],
+                    data=raw,
+                    mime_type=actual_type,
+                    key=key,
+                    mode=mode,
+                )
+        except Exception as exc:
+            # No response bodies, user images, credentials, or provider messages in logs.
+            code = getattr(exc, "code", None)
+            logger.error("Gemini request failed (mode=%s, error=%s, code=%s)",
+                         mode, type(exc).__name__, code if isinstance(code, int) else "n/a")
+            if code == 429:
+                raise HTTPException(
+                    429, "Analysis limit reached. Please try again later.",
+                    headers={"Retry-After": "60"}
+                ) from None
+            if code in (503, 504) or isinstance(exc, TimeoutError):
+                raise HTTPException(
+                    503, "Analysis temporarily unavailable. Please retry shortly.",
+                    headers={"Retry-After": "10"}
+                ) from None
+            raise HTTPException(502, "Analysis service failed. Please retry or contact support.") from None
+    finally:
+        analysis_gate.release()
 
     try:
         parsed = json.loads(raw_text.strip())
