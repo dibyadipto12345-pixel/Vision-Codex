@@ -69,8 +69,21 @@ These protections use **in-memory state** and reset on restarts. They assume one
 
 The rate-limit key is the IP resolved by Uvicorn's trusted proxy handling, not a user-supplied forwarding header. Configure trusted reverse-proxy behavior correctly on your host; if the host supplies only the proxy's shared IP, unrelated visitors may share a limit. A client can also obtain another IP, so IP-based limits are best-effort rather than a security boundary.
 
+## Phase 2 Part 3: browser-local review history
+
+After a successful analysis, the browser saves a review in `localStorage` under `vc_history`. New reviews retain **all findings, their recommendations, and complete wireframe React code** (no ten-finding truncation). The History page offers a filename/findings search, mode and severity filters, newest/oldest ordering, full review details, individual deletion, and JSON backup export. Previous history entries remain readable; if an older review only stored ten of many findings, the details panel explicitly labels it as incomplete.
+
+**Important limitations:** History is stored on this browser/device only, not in a cloud database and not shared with other users. It disappears if browser site data is cleared. Export JSON before clearing history or changing devices. Only the latest 50 entries are retained; storage capacity varies by browser. When saving fails, the analyzer shows a warning rather than falsely claiming the review was saved. Export produces a backup file, not a cloud sync or automatic restore feature.
+
+History regression tests use Node's built-in runner and **do not call Gemini**:
+
+```bash
+node --check Frontend/history-store.js
+node --test Frontend/tests/history-store.test.cjs
+```
+
 ## Tests
 
-`python -m pytest Backend/tests -q` tests all four modes offline using a simulated Gemini response, plus invalid image uploads, CORS and malformed outputs. GitHub Actions runs these tests automatically when the branch is pushed or a PR is opened. These tests do **not** substitute for live Gemini checks with your own private key.
+`python -m pytest Backend/tests -q` tests all four modes offline using a simulated Gemini response, plus invalid image uploads, CORS and malformed outputs. GitHub Actions runs backend tests and browser-history JavaScript tests automatically on pull requests. These tests do **not** substitute for live Gemini checks with your own private key.
 
 Live website: https://dibyadipto12345-pixel.github.io/Vision-Codex/

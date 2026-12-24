@@ -92,6 +92,33 @@ nav{display:flex;align-items:center;gap:12px;padding:0 28px;height:54px;border-b
 .mf-sev.CRITICAL{background:rgba(255,77,106,.15);color:var(--critical)}.mf-sev.HIGH{background:rgba(255,140,66,.15);color:var(--high)}.mf-sev.MEDIUM{background:rgba(247,201,75,.15);color:var(--medium)}.mf-sev.LOW{background:rgba(77,166,255,.15);color:var(--low)}.mf-sev.PERF{background:rgba(176,106,255,.15);color:var(--perf)}.mf-sev.SUGGESTION{background:rgba(46,204,143,.15);color:var(--suggestion)}
 .mf-title{font-size:12px;font-weight:600}
 .mf-exp{font-size:11px;color:var(--muted);line-height:1.5}
+
+/* History search, export and full-detail controls */
+.history-tools{display:flex;gap:10px;margin:0 0 18px;flex-wrap:wrap}
+.history-tools input,.history-tools select{min-height:38px;background:var(--surface);border:1px solid var(--border2);
+  border-radius:8px;color:var(--text);padding:8px 12px;font:12px var(--sans)}
+.history-tools input{flex:1;min-width:200px}
+.history-tools select{min-width:136px}
+.history-tools button{padding:8px 13px;border:1px solid var(--border2);border-radius:8px;
+  background:var(--surface2);color:var(--accent);font:12px var(--sans);cursor:pointer}
+.history-tools :focus-visible,.history-item:focus-visible,.item-delete:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.history-note{font-size:11px;color:var(--muted);line-height:1.55;margin:-4px 0 18px}
+.item-delete{color:var(--muted);background:transparent;border:1px solid var(--border2);padding:4px 8px;
+  border-radius:5px;font:11px var(--sans);cursor:pointer;align-self:flex-end}
+.item-delete:hover{color:var(--critical);border-color:var(--critical)}
+.history-item{cursor:pointer}
+.history-item .item-right{gap:7px}
+.history-item button{position:relative}
+.modal{max-width:760px}
+.modal-body{gap:13px}
+.modal-code{max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;
+  background:var(--bg);border:1px solid var(--border2);border-radius:8px;font:11px/1.6 var(--mono);color:var(--text)}
+.modal-action{background:var(--surface2);color:var(--accent);border:1px solid var(--border2);
+  border-radius:6px;padding:7px 12px;cursor:pointer;font-size:12px;align-self:flex-start}
+.mf-rec{margin-top:8px;color:var(--text);font-size:11px;line-height:1.5}
+.modal-note{font-size:12px;color:var(--muted);line-height:1.5}
+@media(max-width:600px){.history-item{align-items:flex-start}.item-icon{display:none}.item-right{max-width:130px}
+  .history-tools input{min-width:100%}.history-tools select{flex:1}}
 </style>
 </head>
 <body>
@@ -126,127 +153,244 @@ nav{display:flex;align-items:center;gap:12px;padding:0 28px;height:54px;border-b
     <button class="clear-btn" id="clearBtn">🗑 Clear history</button>
   </div>
 
+  <div class="history-tools" role="search">
+    <input id="historySearch" type="search" placeholder="Search filenames, summaries, or findings" aria-label="Search reviews"/>
+    <select id="severityFilter" aria-label="Filter by severity">
+      <option value="all">All severities</option>
+      <option value="CRITICAL">Critical</option><option value="HIGH">High</option>
+      <option value="MEDIUM">Medium</option><option value="LOW">Low</option>
+      <option value="PERF">Performance</option><option value="SUGGESTION">Suggestions</option>
+    </select>
+    <select id="sortOrder" aria-label="Sort reviews">
+      <option value="newest">Newest first</option><option value="oldest">Oldest first</option>
+    </select>
+    <button type="button" id="exportBtn">Export JSON</button>
+  </div>
+  <p class="history-note">Reviews are saved only in this browser. Export a backup before clearing history or switching devices. Older reviews may have incomplete details.</p>
   <div class="history-list" id="historyList"></div>
 </div>
 
 <!-- Modal -->
-<div class="modal-overlay" id="modalOverlay">
+<div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
   <div class="modal">
     <div class="modal-header">
       <span class="modal-title" id="modalTitle">Review Details</span>
-      <button class="modal-close" id="modalClose">×</button>
+      <button class="modal-close" id="modalClose" type="button" aria-label="Close review details">×</button>
     </div>
     <div class="modal-body" id="modalBody"></div>
   </div>
 </div>
 
+<script src="./history-store.js"></script>
 <script>
-  let allHistory = [], activeFilter = "all";
+  const Store = VCReviewHistory;
+  let allHistory = [], activeFilter = "all", searchText = "", severityFilter = "all",
+    sortOrder = "newest";
+  const overlay = document.getElementById("modalOverlay");
+  const modalBody = document.getElementById("modalBody");
+  const modalTitle = document.getElementById("modalTitle");
+  let focusBeforeModal = null;
+
+  function escapeHTML(text) {
+    const d = document.createElement("div");
+    d.textContent = text == null ? "" : String(text);
+    return d.innerHTML;
+  }
 
   function loadHistory() {
-    try { allHistory = JSON.parse(localStorage.getItem("vc_history") || "[]"); }
-    catch(e) { allHistory = []; }
+    allHistory = Store.load(localStorage);
     updateStats();
     renderList();
   }
 
   function updateStats() {
-    const total = allHistory.length;
-    const critical = allHistory.reduce((s,h) => s + (h.critical||0), 0);
-    const high = allHistory.reduce((s,h) => s + (h.high||0), 0);
-    const modeCounts = {};
-    allHistory.forEach(h => { modeCounts[h.mode] = (modeCounts[h.mode]||0)+1; });
-    const topMode = Object.entries(modeCounts).sort((a,b)=>b[1]-a[1])[0];
-    document.getElementById("statTotal").textContent = total;
-    document.getElementById("statCritical").textContent = critical;
-    document.getElementById("statHigh").textContent = high;
-    document.getElementById("statModes").textContent = topMode ? topMode[0] : "—";
+    const summary = Store.stats(allHistory);
+    document.getElementById("statTotal").textContent = summary.total;
+    document.getElementById("statCritical").textContent = summary.critical;
+    document.getElementById("statHigh").textContent = summary.high;
+    document.getElementById("statModes").textContent = summary.mostUsed;
   }
 
   function renderList() {
     const list = document.getElementById("historyList");
-    const filtered = activeFilter === "all" ? allHistory : allHistory.filter(h => h.mode === activeFilter);
-
+    const filtered = Store.filter(allHistory, {mode: activeFilter, query: searchText,
+      severity: severityFilter, order: sortOrder});
     if (!filtered.length) {
-      list.innerHTML = `<div class="empty"><div class="empty-icon">${allHistory.length ? "🔍" : "📊"}</div><h3>${allHistory.length ? "No results for this filter" : "No reviews yet"}</h3><p>${allHistory.length ? "Try a different filter above." : "Run your first analysis to see results here."}</p><a href="./analyze.html">▶ Start Analyzing</a></div>`;
+      list.innerHTML = `<div class="empty"><div class="empty-icon">${allHistory.length ? "🔍" : "📊"}</div>
+        <h3>${allHistory.length ? "No matching reviews" : "No reviews yet"}</h3>
+        <p>${allHistory.length ? "Try changing your filters or search." : "Run your first analysis to see results here."}</p>
+        <a href="./analyze.html">▶ Start Analyzing</a></div>`;
       return;
     }
 
-    list.innerHTML = "";
+    list.replaceChildren();
+    const icons = {security:"🔐",architecture:"🏗️",performance:"⚡",wireframe:"🎨"};
     filtered.forEach(item => {
-      const modeIcons = {security:"🔐",architecture:"🏗️",performance:"⚡",wireframe:"🎨"};
-      const timeAgo = getTimeAgo(item.timestamp);
-      const div = document.createElement("div");
-      div.className = "history-item";
-      div.innerHTML = `
-        <div class="item-icon">${modeIcons[item.mode]||"📄"}</div>
+      const row = document.createElement("div");
+      row.className = "history-item";
+      row.tabIndex = 0;
+      row.setAttribute("role", "button");
+      row.setAttribute("aria-label", "View review " + item.filename);
+      const status = Store.status(item);
+      const statusBadge = item.mode === "wireframe"
+        ? '<span class="mini-badge react">Wireframe</span>'
+        : (status === "clean"
+          ? '<span style="font-size:11px;color:var(--suggestion)">✓ No findings</span>'
+          : status === "findings" || status === "partial"
+            ? '<span style="font-size:11px;color:var(--medium)">Findings</span>' : "");
+      row.innerHTML = `
+        <div class="item-icon">${icons[item.mode] || "📄"}</div>
         <div class="item-body">
-          <div class="item-name">${esc(item.filename)}</div>
-          <div class="item-summary">${esc(item.summary)}</div>
+          <div class="item-name">${escapeHTML(item.filename)}</div>
+          <div class="item-summary">${escapeHTML(item.summary)}</div>
         </div>
         <div class="item-right">
           <div class="item-badges">
             ${item.critical ? `<span class="mini-badge CRITICAL">CRIT ×${item.critical}</span>` : ""}
             ${item.high ? `<span class="mini-badge HIGH">HIGH ×${item.high}</span>` : ""}
-            ${item.mode==="wireframe" ? `<span class="mini-badge react">React gen</span>` : ""}
-            ${!item.critical && !item.high && item.mode!=="wireframe" ? `<span style="font-size:11px;color:var(--suggestion)">✓ Clean</span>` : ""}
+            ${statusBadge}
           </div>
-          <div class="item-mode">${item.mode}</div>
-          <div class="item-time">${timeAgo}</div>
-        </div>
-      `;
-      div.addEventListener("click", () => openModal(item));
-      list.appendChild(div);
+          <div class="item-mode">${item.mode} · ${item.findings} finding(s)</div>
+          <div class="item-time">${escapeHTML(getTimeAgo(item.timestamp))}</div>
+          <button type="button" class="item-delete" aria-label="Delete review ${escapeHTML(item.filename)}">Delete</button>
+        </div>`;
+      row.addEventListener("click", event => {
+        if (!event.target.closest(".item-delete")) openModal(item);
+      });
+      row.addEventListener("keydown", event => {
+        if (event.target !== row) return;
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault(); openModal(item);
+        }
+      });
+      row.querySelector(".item-delete").addEventListener("click", event => {
+        event.stopPropagation();
+        if (!confirm("Delete this saved review? This cannot be undone.")) return;
+        try {
+          Store.remove(localStorage, item.id);
+          loadHistory();
+        } catch (_) { alert("Could not update local history. Please check browser storage access."); }
+      });
+      list.appendChild(row);
     });
   }
 
   function openModal(item) {
-    document.getElementById("modalTitle").textContent = item.filename;
-    const body = document.getElementById("modalBody");
-    body.innerHTML = `<p class="modal-summary">// ${esc(item.summary)}</p>`;
-    if (item.findings_data && item.findings_data.length) {
-      item.findings_data.forEach(f => {
-        const d = document.createElement("div");
-        d.className = "modal-finding " + f.severity;
-        d.innerHTML = `<div class="mf-top"><span class="mf-sev ${f.severity}">${f.severity}</span><span class="mf-title">${esc(f.title)}</span></div><p class="mf-exp">${esc(f.explanation)}</p>`;
-        body.appendChild(d);
-      });
-    } else {
-      body.innerHTML += `<p style="color:var(--suggestion);font-family:var(--mono);font-size:12px">✓ No issues found</p>`;
+    focusBeforeModal = document.activeElement;
+    modalTitle.textContent = item.filename;
+    modalBody.replaceChildren();
+
+    const summary = document.createElement("p");
+    summary.className = "modal-summary";
+    summary.textContent = item.summary || "No summary saved";
+    modalBody.appendChild(summary);
+
+    const meta = document.createElement("p");
+    meta.className = "modal-note";
+    meta.textContent = item.mode.toUpperCase() + " · " + new Date(item.timestamp).toLocaleString()
+      + " · " + item.findings + " finding(s)";
+    modalBody.appendChild(meta);
+
+    item.findings_data.forEach(f => {
+      const d = document.createElement("div");
+      d.className = "modal-finding " + f.severity;
+      d.innerHTML = `<div class="mf-top"><span class="mf-sev ${f.severity}">${f.severity}</span>
+        <span class="mf-title">${escapeHTML(f.title)}</span></div>
+        <p class="mf-exp">${escapeHTML(f.explanation)}</p>
+        ${f.recommendation ? `<p class="mf-rec"><strong>Recommendation:</strong> ${escapeHTML(f.recommendation)}</p>` : ""}`;
+      modalBody.appendChild(d);
+    });
+
+    if (item.partial) {
+      const p = document.createElement("p");
+      p.className = "modal-note";
+      p.textContent = "This older review contains only " + item.findings_data.length
+        + " of " + item.findings + " finding(s). Full details were not saved by the previous version.";
+      modalBody.appendChild(p);
+    } else if (!item.findings_data.length && item.mode !== "wireframe") {
+      const p = document.createElement("p"); p.className = "modal-note";
+      p.textContent = "No findings recorded for this review.";
+      modalBody.appendChild(p);
     }
-    document.getElementById("modalOverlay").classList.add("open");
+
+    if (item.mode === "wireframe") {
+      const label = document.createElement("strong");
+      label.textContent = "Generated React component";
+      modalBody.appendChild(label);
+      if (item.generated_code) {
+        const code = document.createElement("pre");
+        code.className = "modal-code";
+        code.textContent = item.generated_code;
+        modalBody.appendChild(code);
+        const copy = document.createElement("button");
+        copy.type = "button"; copy.className = "modal-action";
+        copy.textContent = "Copy complete code";
+        copy.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(item.generated_code); copy.textContent = "Copied!"; }
+          catch (_) { copy.textContent = "Copy unavailable"; }
+        });
+        modalBody.appendChild(copy);
+      } else {
+        const note = document.createElement("p"); note.className = "modal-note";
+        note.textContent = "Generated code was not saved with this older review.";
+        modalBody.appendChild(note);
+      }
+    }
+    overlay.classList.add("open");
+    document.getElementById("modalClose").focus();
   }
 
-  document.getElementById("modalClose").addEventListener("click", () => document.getElementById("modalOverlay").classList.remove("open"));
-  document.getElementById("modalOverlay").addEventListener("click", e => { if(e.target===e.currentTarget) document.getElementById("modalOverlay").classList.remove("open"); });
+  function closeModal() {
+    overlay.classList.remove("open");
+    if (focusBeforeModal && document.contains(focusBeforeModal)) focusBeforeModal.focus();
+  }
+  document.getElementById("modalClose").addEventListener("click", closeModal);
+  overlay.addEventListener("click", e => { if (e.target === overlay) closeModal(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && overlay.classList.contains("open")) closeModal(); });
 
-  document.querySelectorAll(".filter-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".filter-btn").forEach(b=>b.classList.remove("active"));
-      btn.classList.add("active");
-      activeFilter = btn.dataset.filter;
+  document.querySelectorAll(".filter-btn").forEach(button => {
+    button.addEventListener("click", () => {
+      document.querySelectorAll(".filter-btn").forEach(other => other.classList.remove("active"));
+      button.classList.add("active");
+      activeFilter = button.dataset.filter;
       renderList();
     });
   });
+  document.getElementById("historySearch").addEventListener("input", e => {
+    searchText = e.target.value; renderList();
+  });
+  document.getElementById("severityFilter").addEventListener("change", e => {
+    severityFilter = e.target.value; renderList();
+  });
+  document.getElementById("sortOrder").addEventListener("change", e => {
+    sortOrder = e.target.value; renderList();
+  });
 
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    if (!allHistory.length) { alert("There are no reviews to export."); return; }
+    const blob = new Blob([Store.exportJSON(allHistory)], {type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url; link.download = "vision-codex-reviews.json";
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
   document.getElementById("clearBtn").addEventListener("click", () => {
-    if (confirm("Clear all review history? This cannot be undone.")) {
-      localStorage.removeItem("vc_history");
-      loadHistory();
-    }
+    if (!confirm("Delete all local review history? Export a backup first. This cannot be undone.")) return;
+    try { Store.clear(localStorage); loadHistory(); }
+    catch (_) { alert("Could not clear history. Please check browser storage access."); }
   });
 
   function getTimeAgo(iso) {
-    const diff = Date.now() - new Date(iso).getTime();
-    const m = Math.floor(diff/60000), h = Math.floor(diff/3600000), d = Math.floor(diff/86400000);
+    const delta = Math.max(0, Date.now() - Date.parse(iso));
+    const m = Math.floor(delta / 60000), h = Math.floor(delta / 3600000),
+      d = Math.floor(delta / 86400000);
     if (d > 0) return d + "d ago";
     if (h > 0) return h + "h ago";
     if (m > 0) return m + "m ago";
     return "just now";
   }
-
-  function esc(s) { const d=document.createElement("div");d.textContent=s??"";return d.innerHTML; }
-
+  window.addEventListener("storage", e => { if (e.key === Store.KEY) loadHistory(); });
   loadHistory();
 </script>
 </body>

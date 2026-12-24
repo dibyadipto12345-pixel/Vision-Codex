@@ -767,6 +767,7 @@
     </div>
   </main>
 
+  <script src="./history-store.js"></script>
   <script>
     const API_BASE = "https://vision-codex-uz4v.onrender.com";
     let file = null, mode = "security", loading = false;
@@ -848,16 +849,12 @@
 
     function saveToHistory(data, filename) {
       try {
-        const h = JSON.parse(localStorage.getItem("vc_history") || "[]");
-        h.unshift({
-          id: Date.now(), filename, mode: data.mode, summary: data.summary,
-          findings: data.findings.length,
-          critical: data.findings.filter(f => f.severity === "CRITICAL").length,
-          high: data.findings.filter(f => f.severity === "HIGH").length,
-          timestamp: new Date().toISOString(), findings_data: data.findings.slice(0, 10)
-        });
-        localStorage.setItem("vc_history", JSON.stringify(h.slice(0, 50)));
-      } catch (e) { }
+        VCReviewHistory.save(localStorage, data, filename);
+      } catch (error) {
+        // Analysis succeeded; be honest that browser storage did not.
+        showError("Analysis complete, but your browser could not save this review. "
+          + "Export or clear older reviews from History to free storage.");
+      }
     }
 
     copyBtn.addEventListener("click", () => {
