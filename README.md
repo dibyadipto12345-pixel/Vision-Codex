@@ -52,6 +52,23 @@ GitHub Pages publishes `Frontend/` from the `main` branch but **cannot run Pytho
 
 Redeploy Render **after** the backend updates reach `main`. The current `Frontend/analyze.html` points to `https://vision-codex-uz4v.onrender.com`. If you change the backend address, update `API_BASE` in that frontend file. For local testing, change it to `http://localhost:8080`. **Never publish the key in GitHub Pages.**
 
+## Phase 2 Part 2: quota and timeout protection
+
+The backend limits **valid** image analysis requests (default **12 per client IP per 10 minutes**) and permits **2 simultaneous requests per backend process**. Images that fail validation do not consume a request allowance. When busy, it immediately returns HTTP `503`; when over quota it returns HTTP `429`. Both responses include a `Retry-After` header, allowing the frontend to show when to retry. Provider limits are separate and can still interrupt all three models.
+
+Optional Render environment settings:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `RATE_LIMIT_REQUESTS` | `12` | Maximum admitted requests per client within the sliding window |
+| `RATE_LIMIT_WINDOW_SECONDS` | `600` | Window duration in seconds |
+| `MAX_CONCURRENT_ANALYSES` | `2` | Maximum Gemini requests running concurrently in one process |
+| `GEMINI_TIMEOUT_MS` | `90000` | Overall request deadline and per-model timeout budget |
+
+These protections use **in-memory state** and reset on restarts. They assume one backend process; multiple Render instances or workers each have independent limits. For a public multi-instance service, replace with a **shared Redis-backed limiter** and protect the API with authentication and bot defenses.
+
+The rate-limit key is the IP resolved by Uvicorn's trusted proxy handling, not a user-supplied forwarding header. Configure trusted reverse-proxy behavior correctly on your host; if the host supplies only the proxy's shared IP, unrelated visitors may share a limit. A client can also obtain another IP, so IP-based limits are best-effort rather than a security boundary.
+
 ## Tests
 
 `python -m pytest Backend/tests -q` tests all four modes offline using a simulated Gemini response, plus invalid image uploads, CORS and malformed outputs. GitHub Actions runs these tests automatically when the branch is pushed or a PR is opened. These tests do **not** substitute for live Gemini checks with your own private key.
