@@ -24,6 +24,12 @@ PNG = make_png()
 @pytest.fixture(autouse=True)
 def fake_key(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "fake-test-key")
+    # Do not let independent cases share request budgets or in-flight counts.
+    monkeypatch.setattr(main, "analysis_gate", main.AnalysisGate(
+        limit=main.RATE_LIMIT_REQUESTS,
+        window_seconds=main.RATE_LIMIT_WINDOW_SECONDS,
+        max_concurrent=main.MAX_CONCURRENT_ANALYSES,
+    ))
 
 @pytest.mark.parametrize("mode", ["security", "architecture", "performance", "wireframe"])
 def test_analysis_modes(monkeypatch, mode):
