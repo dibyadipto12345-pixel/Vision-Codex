@@ -277,7 +277,7 @@ async def analyze(request: Request, file: UploadFile = File(...), mode: Analysis
             # Also guards mocked or alternative providers that don't honor SDK timeouts.
             async with asyncio.timeout(TIMEOUT_MS / 1000):
                 raw_text = await call_gemini(
-                    prompt=PROMPTS[mode] + ("\\n\\n" + LOCATION_INSTRUCTION if mode != "wireframe" else ""),
+                    prompt=PROMPTS[mode] + ("\n\n" + LOCATION_INSTRUCTION if mode != "wireframe" else ""),
                     data=raw,
                     mime_type=actual_type,
                     key=key,
