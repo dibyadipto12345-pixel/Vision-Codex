@@ -61,6 +61,12 @@ class Finding(BaseModel):
     title: str
     explanation: str
     recommendation: Optional[str] = None
+    # Image coordinates, optional and only if the model can visually locate an issue.
+    # Four numbers: [left, top, right, bottom] in 0–1000 normalized image space.
+    bbox: Optional[list[float]] = Field(
+        default=None,
+        description="Optional [left, top, right, bottom] bounding box in 0–1000 image coordinates. Return null unless visibly grounded."
+    )
 
 
 class AnalysisResponse(BaseModel):
@@ -85,6 +91,15 @@ PROMPTS = {
     "performance": "You are a performance engineer. Examine the image and identify visible performance risks, including excessive queries, cache problems, blocking calls, and inefficient algorithms. Avoid guessing about invisible implementation details.",
     "wireframe": "You are a frontend engineer. Examine the UI sketch and generate a complete React functional component with Tailwind CSS implementing the layout. Put the component source in generated_code.",
 }
+# Bounding boxes are suggestions rather than verified pixel-level detections.
+# Models should avoid returning a box where a risk is conceptual/inferred.
+LOCATION_INSTRUCTION = (
+    "For each finding, optionally return bbox=[left,top,right,bottom] with "
+    "coordinates from 0 to 1000 based on the ORIGINAL IMAGE. Include bbox only "
+    "when the relevant visible region is confidently identifiable. "
+    "Use null otherwise; do not invent a location for invisible code or architecture."
+)
+
 
 def get_api_key() -> str:
     key = os.getenv("GEMINI_API_KEY", "").strip()
@@ -262,7 +277,7 @@ async def analyze(request: Request, file: UploadFile = File(...), mode: Analysis
             # Also guards mocked or alternative providers that don't honor SDK timeouts.
             async with asyncio.timeout(TIMEOUT_MS / 1000):
                 raw_text = await call_gemini(
-                    prompt=PROMPTS[mode],
+                    prompt=PROMPTS[mode] + ("\\n\\n" + LOCATION_INSTRUCTION if mode != "wireframe" else ""),
                     data=raw,
                     mime_type=actual_type,
                     key=key,
@@ -293,6 +308,15 @@ async def analyze(request: Request, file: UploadFile = File(...), mode: Analysis
             # Only wireframes use the component view. Keep review findings visible.
             parsed.pop("generated_code", None)
         response = AnalysisResponse.model_validate({**parsed, "mode": mode})
+        # Ignore impossible AI coordinates; do not turn otherwise valid reviews into errors.
+        for finding in response.findings:
+            box = finding.bbox
+            if (box is not None and (
+                len(box) != 4
+                or any(not (0 <= n <= 1000) for n in box)
+                or box[2] <= box[0] or box[3] <= box[1]
+            )):
+                finding.bbox = None
         if mode == "wireframe" and not (response.generated_code or "").strip():
             raise ValueError("Wireframe mode requires generated code")
         return response
