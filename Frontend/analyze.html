@@ -693,12 +693,75 @@
         transform: rotate(360deg)
       }
     }
+
+    /* Phase 3: responsive review cockpit and annotation overlays. */
+    .logo-mascot{width:29px;height:29px;display:block;flex-shrink:0}
+    .agent-header{display:flex;gap:12px;align-items:center;padding:13px;border:1px solid var(--border2);
+      border-radius:12px;background:linear-gradient(110deg,#101d30,#0a1323)}
+    .agent-avatar{width:68px;height:68px;object-fit:contain;flex-shrink:0;filter:drop-shadow(0 0 12px rgba(0,200,255,.16))}
+    .agent-header strong{font:700 14px var(--sans);color:var(--text)}
+    .agent-tag{font:700 9px var(--mono);color:var(--accent);margin-left:4px;letter-spacing:.05em}
+    .agent-header p{font-size:11px;line-height:1.5;color:var(--muted);margin-top:5px}
+    .placeholder-bee{width:110px;height:110px;object-fit:contain;filter:drop-shadow(0 0 24px rgba(0,200,255,.18))}
+    .results-headline{display:flex;gap:16px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+    .results-headline>div:first-child{flex:1;min-width:180px}
+    .results-actions{display:flex;gap:6px;flex-wrap:wrap}
+    .results-actions button{background:var(--surface2);border:1px solid var(--border2);
+      color:var(--accent);font:600 11px var(--sans);border-radius:7px;padding:9px 12px;cursor:pointer;min-height:38px}
+    .results-actions button:hover{border-color:var(--accent);background:var(--accent-glow)}
+    .dashboard-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:9px 0}
+    .dashboard-metrics>div{border:1px solid var(--border);background:var(--surface);padding:12px;border-radius:10px}
+    .dashboard-metrics strong{display:block;font:700 23px var(--mono);color:var(--text)}
+    .dashboard-metrics>div:nth-child(2) strong{color:var(--critical)}
+    .dashboard-metrics>div:nth-child(3) strong{color:var(--high)}
+    .dashboard-metrics>div:nth-child(4) strong{color:var(--accent)}
+    .dashboard-metrics span{display:block;margin-top:5px;font-size:10px;color:var(--muted)}
+    .annotated-image{position:relative;width:100%;background:#060c15;overflow:hidden;line-height:0}
+    .split-left .annotated-image img{display:block;width:100%;height:auto;max-height:320px;object-fit:contain}
+    .annotation-layer{position:absolute;inset:0;pointer-events:none}
+    .annotation-marker{position:absolute;pointer-events:auto;border:2px solid var(--medium);
+      background:rgba(247,201,75,.13);border-radius:5px;cursor:pointer;min-width:12px;min-height:12px;
+      box-shadow:0 0 0 1px rgba(0,0,0,.35);padding:0}
+    .annotation-marker.CRITICAL{border-color:var(--critical);background:rgba(255,77,106,.15)}
+    .annotation-marker.HIGH{border-color:var(--high);background:rgba(255,140,66,.14)}
+    .annotation-marker.MEDIUM{border-color:var(--medium)}
+    .annotation-marker.LOW{border-color:var(--low);background:rgba(77,166,255,.12)}
+    .annotation-marker.PERF{border-color:var(--perf);background:rgba(176,106,255,.14)}
+    .annotation-marker.SUGGESTION{border-color:var(--suggestion);background:rgba(46,204,143,.14)}
+    .annotation-marker.active,.annotation-marker:focus-visible{outline:2px solid white;outline-offset:2px;z-index:5}
+    .annotation-marker::before{content:attr(data-number);position:absolute;top:-17px;left:-2px;
+      font:700 10px var(--mono);background:#0b1623;color:white;padding:2px 5px;border-radius:4px}
+    .annotation-note{color:var(--muted);padding:9px 12px;font:10px/1.5 var(--sans)}
+    .finding[data-located="true"]{cursor:pointer}
+    .finding[data-located="true"]:hover,.finding.active{border-color:var(--accent);background:#13263b}
+    #preview-img{object-fit:contain;background:#060c15}
+    @media(max-width:1160px){main{grid-template-columns:340px minmax(0,1fr)}
+      .left-panel{padding:19px}.right-panel{padding:20px}.split-view{flex-direction:column}
+      .split-left{width:100%;max-width:580px}.split-left .annotated-image img{max-height:340px}}
+    @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}
+      .left-panel{border-right:none;border-bottom:1px solid var(--border)}
+      .right-panel{min-height:390px}.agent-header{max-width:720px}.split-view{flex-direction:row}
+      .split-left{width:43%}}
+    @media(max-width:640px){nav{padding:0 14px;gap:4px}
+      .nav-links{gap:0}.nav-link{font-size:11px;padding:8px 7px}
+      .left-panel,.right-panel{padding:14px;gap:14px}
+      .agent-avatar{width:56px;height:56px}.agent-header p{font-size:10px}
+      .split-view{flex-direction:column}.split-left{width:100%;max-width:none}
+      .dashboard-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .results-actions{width:100%}.results-actions button{flex:1}
+      .modes{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .mode-btn{min-height:44px;font-size:11px}.dropzone{min-height:155px}
+      .placeholder{min-height:260px;padding:26px 15px}
+      .finding{padding:12px}.finding-top{flex-wrap:wrap}}
+    @media(prefers-reduced-motion:reduce){.finding,.dot.working,.spinner{animation:none}}
+    .results-actions button:focus-visible,.annotation-marker:focus-visible,.mode-btn:focus-visible{
+      outline:2px solid var(--accent);outline-offset:2px}
   </style>
 </head>
 
 <body>
   <nav>
-    <a class="logo" href="./index.html"><span class="logo-eye">👁</span>Vision<span>Codex</span></a>
+    <a class="logo" href="./index.html"><img class="logo-mascot" src="./assets/bee-7.svg" alt="" />Vision<span>Codex</span></a>
     <div class="nav-links">
       <a class="nav-link active" href="./analyze.html">Analyze</a>
       <a class="nav-link" href="./history.html">History</a>
@@ -708,6 +771,11 @@
 
   <main>
     <div class="left-panel">
+      <div class="agent-header">
+        <img src="./assets/bee-7.svg" alt="BEE-7 robotic bee assistant" class="agent-avatar"/>
+        <div><strong>BEE-7 <span class="agent-tag">AI REVIEW COPILOT</span></strong>
+        <p>Drop a screenshot. I’ll organize findings into a visual report.</p></div>
+      </div>
       <div>
         <span class="section-label">01 — ARTIFACT</span>
         <div class="dropzone" id="dropzone">
@@ -742,13 +810,31 @@
 
     <div class="right-panel">
       <div class="results-meta" id="resultsMeta">
-        <div class="results-summary" id="summaryText"></div>
+        <div class="results-headline">
+          <div><span class="section-label">REVIEW DASHBOARD</span>
+          <div class="results-summary" id="summaryText"></div></div>
+          <div class="results-actions" id="resultsActions">
+            <button type="button" id="downloadHTML">Download report</button>
+            <button type="button" id="downloadMarkdown">Markdown</button>
+            <button type="button" id="printReport">Print / PDF</button>
+          </div>
+        </div>
+        <div class="dashboard-metrics" id="dashboardMetrics" aria-live="polite">
+          <div><strong id="metricTotal">0</strong><span>Total findings</span></div>
+          <div><strong id="metricCritical">0</strong><span>Critical</span></div>
+          <div><strong id="metricHigh">0</strong><span>High risk</span></div>
+          <div><strong id="metricAnnotated">0</strong><span>Located on image</span></div>
+        </div>
         <div class="badge-row" id="badgeRow"></div>
       </div>
       <div class="split-view" id="splitView">
         <div class="split-left">
-          <img id="splitImg" alt="artifact" />
+          <div class="annotated-image" id="annotatedImage">
+            <img id="splitImg" alt="Uploaded visual artifact with optional approximate AI annotations" />
+            <div id="annotationLayer" class="annotation-layer" aria-label="Approximate issue locations"></div>
+          </div>
           <div class="split-left-label" id="splitLabel"></div>
+          <p class="annotation-note" id="annotationNote">Regions are suggested by AI and must be verified.</p>
         </div>
         <div class="findings-list" id="findingsList"></div>
       </div>
@@ -760,7 +846,7 @@
         <pre class="code-block" id="codeBlock"></pre>
       </div>
       <div class="placeholder" id="placeholder">
-        <div class="ph-icon">👁</div>
+        <img class="placeholder-bee" src="./assets/bee-7.svg" alt="BEE-7 robot bee" />
         <h3>No analysis yet</h3>
         <p>Upload a code screenshot, architecture diagram, or wireframe — then pick a mode and click Analyze.</p>
       </div>
@@ -768,6 +854,8 @@
   </main>
 
   <script src="./history-store.js"></script>
+  <script src="./report.js"></script>
+  <script src="./visual-review.js"></script>
   <script>
     const API_BASE = "https://vision-codex-uz4v.onrender.com";
     let file = null, mode = "security", loading = false;
