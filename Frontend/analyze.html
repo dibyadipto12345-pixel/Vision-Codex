@@ -905,22 +905,48 @@
 
     analyzeBtn.addEventListener("click", async () => {
       if (!file || loading) return;
+      const selectedFile = file, selectedMode = mode;
       loading = true; clearError(); clearResults();
       analyzeBtn.disabled = true;
+      fileInput.disabled = true;
+      document.querySelectorAll(".mode-btn").forEach(btn => btn.disabled = true);
       analyzeBtn.innerHTML = '<span class="spinner"></span> Analyzing…';
-      setStatus("working", "⏳ Waking up server (first request ~50s)... please wait");
-      setTimeout(() => {
-        if (loading) setStatus("working", "🔍 Analyzing with Gemini Vision...");
-      }, 15000);
-      const fd = new FormData(); fd.append("file", file); fd.append("mode", mode);
+      setStatus("working", "Connecting to analysis server…");
+      progressTimer = setTimeout(() => {
+        if (loading) setStatus("working", "BEE-7 is reviewing your screenshot…");
+      }, 12000);
+      const fd = new FormData(); fd.append("file", selectedFile); fd.append("mode", selectedMode);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 155000);
       try {
-        const res = await fetch(API_BASE + "/analyze", { method: "POST", body: fd });
-        if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.detail || "Server error " + res.status) }
+        const res = await fetch(API_BASE + "/analyze",
+          { method: "POST", body: fd, signal: controller.signal });
+        if (!res.ok) {
+          const errorPayload = await res.json().catch(() => ({}));
+          const retry = Number(res.headers.get("Retry-After"));
+          const retryText = (res.status === 429 || res.status === 503) && retry > 0
+            ? " Try again in about " + retry + " seconds." : "";
+          throw new Error((typeof errorPayload.detail === "string" ? errorPayload.detail :
+            "Analysis temporarily unavailable (HTTP " + res.status + ").") + retryText);
+        }
         const data = await res.json();
-        renderResults(data); saveToHistory(data, file.name);
+        if (!data || !Array.isArray(data.findings) || !data.mode)
+          throw new Error("The server sent an incomplete analysis.");
+        latestReview = {...data, filename:selectedFile.name, timestamp:new Date().toISOString()};
+        renderResults(data); saveToHistory(data, selectedFile.name);
         setStatus("ready", "Done — " + data.findings.length + " finding(s) · " + data.mode);
-      } catch (err) { showError(err.message); setStatus("error", "Analysis failed") }
-      finally { loading = false; analyzeBtn.disabled = false; analyzeBtn.innerHTML = "▶ Analyze with Gemini Vision" }
+      } catch (err) {
+        showError(err.name === "AbortError" ?
+          "Analysis timed out. No result was saved; please retry." :
+          (err.message || "Unable to reach the analysis service."));
+        setStatus("error", "Analysis failed");
+      } finally {
+        clearTimeout(progressTimer); clearTimeout(timeoutId);
+        loading = false; fileInput.disabled = false;
+        document.querySelectorAll(".mode-btn").forEach(btn => btn.disabled = false);
+        analyzeBtn.disabled = !file;
+        analyzeBtn.innerHTML = "▶ Analyze with Gemini Vision";
+      }
     });
 
     function renderResults(data) {
