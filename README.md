@@ -82,6 +82,26 @@ node --check Frontend/history-store.js
 node --test Frontend/tests/history-store.test.cjs
 ```
 
+## Phase 3: Visual dashboard, BEE-7, reports and annotations
+
+The dedicated analyzer at `Frontend/analyze.html` now includes a responsive review dashboard, the original **BEE-7 robotic bee** mascot, and count cards for findings, critical/high risks, and approximate image locations. A review can be downloaded as a **self-contained HTML report** or Markdown, or opened in a printable browser tab. Use **Print → Save as PDF** to create a PDF using the browser print dialog. HTML/Markdown generation happens locally—no additional Gemini request.
+
+**Image annotations:** the backend requests an *optional*, image-grounded `bbox` for each finding, described as `[left, top, right, bottom]` in 0–1000 normalized original-image coordinates. The frontend checks coordinates and draws clickable colored boxes directly over the uploaded image. Click a box or finding to focus its counterpart. The interface explicitly identifies boxes as AI-estimated and shows **no box** when the model cannot confidently localize a finding. Boxes are not pixel-perfect detectors and should be verified before acting. Wireframe mode continues to generate React components without location boxes.
+
+The original browser-local review history saves valid coordinates for new entries; old reviews still load without them. Saved reviews can also be exported individually as HTML and Markdown reports from History. The landing page uses the correct Render backend URL and links directly to the visual dashboard.
+
+Frontend tests (offline, no Gemini credits):
+
+```bash
+node --check Frontend/report.js
+node --check Frontend/visual-review.js
+node --test Frontend/tests/history-store.test.cjs
+```
+
+Backend tests verify that valid image locations round-trip through the API, out-of-range boxes are omitted rather than breaking a review, and wireframe output is unaffected.
+
+**Note:** All AI analysis remains subject to Gemini availability and your Render deployment. This feature does not add authentication, collaborative cloud storage, or guaranteed localization.
+
 ## Tests
 
 `python -m pytest Backend/tests -q` tests all four modes offline using a simulated Gemini response, plus invalid image uploads, CORS and malformed outputs. GitHub Actions runs backend tests and browser-history JavaScript tests automatically on pull requests. These tests do **not** substitute for live Gemini checks with your own private key.
