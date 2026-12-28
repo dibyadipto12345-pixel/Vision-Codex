@@ -119,11 +119,29 @@ nav{display:flex;align-items:center;gap:12px;padding:0 28px;height:54px;border-b
 .modal-note{font-size:12px;color:var(--muted);line-height:1.5}
 @media(max-width:600px){.history-item{align-items:flex-start}.item-icon{display:none}.item-right{max-width:130px}
   .history-tools input{min-width:100%}.history-tools select{flex:1}}
+
+.logo-bee{width:28px;height:28px;display:block}
+.title-bee{width:46px;height:46px;vertical-align:middle;margin-left:5px}
+.history-report-actions{display:flex;gap:8px;flex-wrap:wrap}
+.history-report-actions .modal-action{min-height:40px}
+@media(max-width:600px){
+  nav{padding:0 12px;gap:3px}.nav-link{font-size:11px;padding:8px 7px}
+  .page{padding:22px 14px 60px}.page-header{gap:10px}
+  .page-title{font-size:19px}.title-bee{width:34px;height:34px}
+  .history-item{gap:8px;padding:12px;flex-wrap:wrap}
+  .history-item .item-body{flex-basis:60%}.history-item .item-right{max-width:none;flex:1}
+  .item-badges{flex-wrap:wrap;justify-content:flex-end}
+  .filter-bar{gap:6px}.filter-btn{padding:9px 11px;min-height:40px}
+  .clear-btn{margin-left:0;min-height:40px}
+  .modal-overlay{padding:10px}.modal{max-height:94vh}
+  .modal-header{padding:13px}.modal-body{padding:13px}
+  .history-report-actions .modal-action{flex:1}
+}
 </style>
 </head>
 <body>
 <nav>
-  <a class="logo" href="./index.html"><span class="logo-eye">👁</span>Vision<span>Codex</span></a>
+  <a class="logo" href="./index.html"><img class="logo-bee" src="./assets/bee-7.svg" alt="" />Vision<span>Codex</span></a>
   <div class="nav-links">
     <a class="nav-link" href="./analyze.html">Analyze</a>
     <a class="nav-link active" href="./history.html">History</a>
@@ -133,7 +151,7 @@ nav{display:flex;align-items:center;gap:12px;padding:0 28px;height:54px;border-b
 
 <div class="page">
   <div class="page-header">
-    <h1 class="page-title">Review <span>History</span></h1>
+    <h1 class="page-title">Review <span>History</span> <img class="title-bee" src="./assets/bee-7.svg" alt="BEE-7 robot bee assistant"/></h1>
     <a class="new-btn" href="./analyze.html">+ New Analysis</a>
   </div>
 
@@ -182,6 +200,7 @@ nav{display:flex;align-items:center;gap:12px;padding:0 28px;height:54px;border-b
 </div>
 
 <script src="./history-store.js"></script>
+<script src="./report.js"></script>
 <script>
   const Store = VCReviewHistory;
   let allHistory = [], activeFilter = "all", searchText = "", severityFilter = "all",
@@ -312,6 +331,23 @@ nav{display:flex;align-items:center;gap:12px;padding:0 28px;height:54px;border-b
       p.textContent = "No findings recorded for this review.";
       modalBody.appendChild(p);
     }
+
+    const reportActions = document.createElement("div");
+    reportActions.className = "history-report-actions";
+    [
+      ["Download HTML report", () => VCReport.download(item, "html")],
+      ["Download Markdown", () => VCReport.download(item, "md")],
+      ["Print / Save PDF", () => {
+        if (!VCReport.printPreview(item))
+          alert("Please allow pop-ups or download the HTML report and print it.");
+      }]
+    ].forEach(([text, action]) => {
+      const button = document.createElement("button");
+      button.type = "button"; button.className = "modal-action";
+      button.textContent = text; button.addEventListener("click", action);
+      reportActions.appendChild(button);
+    });
+    modalBody.appendChild(reportActions);
 
     if (item.mode === "wireframe") {
       const label = document.createElement("strong");
