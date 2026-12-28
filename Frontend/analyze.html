@@ -693,12 +693,75 @@
         transform: rotate(360deg)
       }
     }
+
+    /* Phase 3: responsive review cockpit and annotation overlays. */
+    .logo-mascot{width:29px;height:29px;display:block;flex-shrink:0}
+    .agent-header{display:flex;gap:12px;align-items:center;padding:13px;border:1px solid var(--border2);
+      border-radius:12px;background:linear-gradient(110deg,#101d30,#0a1323)}
+    .agent-avatar{width:68px;height:68px;object-fit:contain;flex-shrink:0;filter:drop-shadow(0 0 12px rgba(0,200,255,.16))}
+    .agent-header strong{font:700 14px var(--sans);color:var(--text)}
+    .agent-tag{font:700 9px var(--mono);color:var(--accent);margin-left:4px;letter-spacing:.05em}
+    .agent-header p{font-size:11px;line-height:1.5;color:var(--muted);margin-top:5px}
+    .placeholder-bee{width:110px;height:110px;object-fit:contain;filter:drop-shadow(0 0 24px rgba(0,200,255,.18))}
+    .results-headline{display:flex;gap:16px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+    .results-headline>div:first-child{flex:1;min-width:180px}
+    .results-actions{display:flex;gap:6px;flex-wrap:wrap}
+    .results-actions button{background:var(--surface2);border:1px solid var(--border2);
+      color:var(--accent);font:600 11px var(--sans);border-radius:7px;padding:9px 12px;cursor:pointer;min-height:38px}
+    .results-actions button:hover{border-color:var(--accent);background:var(--accent-glow)}
+    .dashboard-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:9px 0}
+    .dashboard-metrics>div{border:1px solid var(--border);background:var(--surface);padding:12px;border-radius:10px}
+    .dashboard-metrics strong{display:block;font:700 23px var(--mono);color:var(--text)}
+    .dashboard-metrics>div:nth-child(2) strong{color:var(--critical)}
+    .dashboard-metrics>div:nth-child(3) strong{color:var(--high)}
+    .dashboard-metrics>div:nth-child(4) strong{color:var(--accent)}
+    .dashboard-metrics span{display:block;margin-top:5px;font-size:10px;color:var(--muted)}
+    .annotated-image{position:relative;width:100%;background:#060c15;overflow:hidden;line-height:0}
+    .split-left .annotated-image img{display:block;width:100%;height:auto;max-height:320px;object-fit:contain}
+    .annotation-layer{position:absolute;inset:0;pointer-events:none}
+    .annotation-marker{position:absolute;pointer-events:auto;border:2px solid var(--medium);
+      background:rgba(247,201,75,.13);border-radius:5px;cursor:pointer;min-width:12px;min-height:12px;
+      box-shadow:0 0 0 1px rgba(0,0,0,.35);padding:0}
+    .annotation-marker.CRITICAL{border-color:var(--critical);background:rgba(255,77,106,.15)}
+    .annotation-marker.HIGH{border-color:var(--high);background:rgba(255,140,66,.14)}
+    .annotation-marker.MEDIUM{border-color:var(--medium)}
+    .annotation-marker.LOW{border-color:var(--low);background:rgba(77,166,255,.12)}
+    .annotation-marker.PERF{border-color:var(--perf);background:rgba(176,106,255,.14)}
+    .annotation-marker.SUGGESTION{border-color:var(--suggestion);background:rgba(46,204,143,.14)}
+    .annotation-marker.active,.annotation-marker:focus-visible{outline:2px solid white;outline-offset:2px;z-index:5}
+    .annotation-marker::before{content:attr(data-number);position:absolute;top:-17px;left:-2px;
+      font:700 10px var(--mono);background:#0b1623;color:white;padding:2px 5px;border-radius:4px}
+    .annotation-note{color:var(--muted);padding:9px 12px;font:10px/1.5 var(--sans)}
+    .finding[data-located="true"]{cursor:pointer}
+    .finding[data-located="true"]:hover,.finding.active{border-color:var(--accent);background:#13263b}
+    #preview-img{object-fit:contain;background:#060c15}
+    @media(max-width:1160px){main{grid-template-columns:340px minmax(0,1fr)}
+      .left-panel{padding:19px}.right-panel{padding:20px}.split-view{flex-direction:column}
+      .split-left{width:100%;max-width:580px}.split-left .annotated-image img{max-height:340px}}
+    @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}
+      .left-panel{border-right:none;border-bottom:1px solid var(--border)}
+      .right-panel{min-height:390px}.agent-header{max-width:720px}.split-view{flex-direction:row}
+      .split-left{width:43%}}
+    @media(max-width:640px){nav{padding:0 14px;gap:4px}
+      .nav-links{gap:0}.nav-link{font-size:11px;padding:8px 7px}
+      .left-panel,.right-panel{padding:14px;gap:14px}
+      .agent-avatar{width:56px;height:56px}.agent-header p{font-size:10px}
+      .split-view{flex-direction:column}.split-left{width:100%;max-width:none}
+      .dashboard-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .results-actions{width:100%}.results-actions button{flex:1}
+      .modes{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .mode-btn{min-height:44px;font-size:11px}.dropzone{min-height:155px}
+      .placeholder{min-height:260px;padding:26px 15px}
+      .finding{padding:12px}.finding-top{flex-wrap:wrap}}
+    @media(prefers-reduced-motion:reduce){.finding,.dot.working,.spinner{animation:none}}
+    .results-actions button:focus-visible,.annotation-marker:focus-visible,.mode-btn:focus-visible{
+      outline:2px solid var(--accent);outline-offset:2px}
   </style>
 </head>
 
 <body>
   <nav>
-    <a class="logo" href="./index.html"><span class="logo-eye">👁</span>Vision<span>Codex</span></a>
+    <a class="logo" href="./index.html"><img class="logo-mascot" src="./assets/bee-7.svg" alt="" />Vision<span>Codex</span></a>
     <div class="nav-links">
       <a class="nav-link active" href="./analyze.html">Analyze</a>
       <a class="nav-link" href="./history.html">History</a>
@@ -708,6 +771,11 @@
 
   <main>
     <div class="left-panel">
+      <div class="agent-header">
+        <img src="./assets/bee-7.svg" alt="BEE-7 robotic bee assistant" class="agent-avatar"/>
+        <div><strong>BEE-7 <span class="agent-tag">AI REVIEW COPILOT</span></strong>
+        <p>Drop a screenshot. I’ll organize findings into a visual report.</p></div>
+      </div>
       <div>
         <span class="section-label">01 — ARTIFACT</span>
         <div class="dropzone" id="dropzone">
@@ -742,13 +810,31 @@
 
     <div class="right-panel">
       <div class="results-meta" id="resultsMeta">
-        <div class="results-summary" id="summaryText"></div>
+        <div class="results-headline">
+          <div><span class="section-label">REVIEW DASHBOARD</span>
+          <div class="results-summary" id="summaryText"></div></div>
+          <div class="results-actions" id="resultsActions">
+            <button type="button" id="downloadHTML">Download report</button>
+            <button type="button" id="downloadMarkdown">Markdown</button>
+            <button type="button" id="printReport">Print / PDF</button>
+          </div>
+        </div>
+        <div class="dashboard-metrics" id="dashboardMetrics" aria-live="polite">
+          <div><strong id="metricTotal">0</strong><span>Total findings</span></div>
+          <div><strong id="metricCritical">0</strong><span>Critical</span></div>
+          <div><strong id="metricHigh">0</strong><span>High risk</span></div>
+          <div><strong id="metricAnnotated">0</strong><span>Located on image</span></div>
+        </div>
         <div class="badge-row" id="badgeRow"></div>
       </div>
       <div class="split-view" id="splitView">
         <div class="split-left">
-          <img id="splitImg" alt="artifact" />
+          <div class="annotated-image" id="annotatedImage">
+            <img id="splitImg" alt="Uploaded visual artifact with optional approximate AI annotations" />
+            <div id="annotationLayer" class="annotation-layer" aria-label="Approximate issue locations"></div>
+          </div>
           <div class="split-left-label" id="splitLabel"></div>
+          <p class="annotation-note" id="annotationNote">Regions are suggested by AI and must be verified.</p>
         </div>
         <div class="findings-list" id="findingsList"></div>
       </div>
@@ -760,7 +846,7 @@
         <pre class="code-block" id="codeBlock"></pre>
       </div>
       <div class="placeholder" id="placeholder">
-        <div class="ph-icon">👁</div>
+        <img class="placeholder-bee" src="./assets/bee-7.svg" alt="BEE-7 robot bee" />
         <h3>No analysis yet</h3>
         <p>Upload a code screenshot, architecture diagram, or wireframe — then pick a mode and click Analyze.</p>
       </div>
@@ -768,14 +854,18 @@
   </main>
 
   <script src="./history-store.js"></script>
+  <script src="./report.js"></script>
+  <script src="./visual-review.js"></script>
   <script>
     const API_BASE = "https://vision-codex-uz4v.onrender.com";
     let file = null, mode = "security", loading = false;
+    let currentPreviewURL = null, latestReview = null, progressTimer = null;
     const $ = id => document.getElementById(id);
     const dropzone = $("dropzone"), fileInput = $("fileInput"), dzContent = $("dzContent"),
       previewImg = $("preview-img"), filenameEl = $("filename"), analyzeBtn = $("analyzeBtn"),
       dot = $("dot"), statusText = $("statusText"), errorBox = $("errorBox"),
       resultsMeta = $("resultsMeta"), summaryText = $("summaryText"), badgeRow = $("badgeRow"),
+      annotationLayer = $("annotationLayer"), annotationNote = $("annotationNote"),
       splitView = $("splitView"), splitImg = $("splitImg"), splitLabel = $("splitLabel"),
       findingsList = $("findingsList"), codeSection = $("codeSection"),
       codeBlock = $("codeBlock"), copyBtn = $("copyBtn"), placeholder = $("placeholder");
@@ -786,13 +876,24 @@
     fileInput.addEventListener("change", e => { if (e.target.files[0]) loadFile(e.target.files[0]) });
 
     function loadFile(f) {
-      file = f; const url = URL.createObjectURL(f);
-      previewImg.src = url; previewImg.style.display = "block";
+      if (loading || !f) return;
+      if (!["image/png","image/jpeg","image/webp"].includes(f.type)) {
+        showError("Please select a PNG, JPEG or WebP image."); return;
+      }
+      if (f.size > 8 * 1024 * 1024) {
+        showError("The image must be no larger than 8 MB."); return;
+      }
+      const oldURL = currentPreviewURL;
+      currentPreviewURL = URL.createObjectURL(f);
+      file = f; latestReview = null;
+      previewImg.src = currentPreviewURL; previewImg.style.display = "block";
       dzContent.style.display = "none";
       filenameEl.textContent = f.name; filenameEl.style.display = "block";
-      splitImg.src = url; splitLabel.textContent = f.name;
+      splitImg.src = currentPreviewURL; splitLabel.textContent = f.name;
       analyzeBtn.disabled = false;
+      clearResults();
       setStatus("ready", "Ready — " + f.name); clearError();
+      if (oldURL) URL.revokeObjectURL(oldURL);
     }
 
     document.querySelectorAll(".mode-btn").forEach(btn => {
@@ -804,27 +905,58 @@
 
     analyzeBtn.addEventListener("click", async () => {
       if (!file || loading) return;
+      const selectedFile = file, selectedMode = mode;
       loading = true; clearError(); clearResults();
       analyzeBtn.disabled = true;
+      fileInput.disabled = true;
+      document.querySelectorAll(".mode-btn").forEach(btn => btn.disabled = true);
       analyzeBtn.innerHTML = '<span class="spinner"></span> Analyzing…';
-      setStatus("working", "⏳ Waking up server (first request ~50s)... please wait");
-      setTimeout(() => {
-        if (loading) setStatus("working", "🔍 Analyzing with Gemini Vision...");
-      }, 15000);
-      const fd = new FormData(); fd.append("file", file); fd.append("mode", mode);
+      setStatus("working", "Connecting to analysis server…");
+      progressTimer = setTimeout(() => {
+        if (loading) setStatus("working", "BEE-7 is reviewing your screenshot…");
+      }, 12000);
+      const fd = new FormData(); fd.append("file", selectedFile); fd.append("mode", selectedMode);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 155000);
       try {
-        const res = await fetch(API_BASE + "/analyze", { method: "POST", body: fd });
-        if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.detail || "Server error " + res.status) }
+        const res = await fetch(API_BASE + "/analyze",
+          { method: "POST", body: fd, signal: controller.signal });
+        if (!res.ok) {
+          const errorPayload = await res.json().catch(() => ({}));
+          const retry = Number(res.headers.get("Retry-After"));
+          const retryText = (res.status === 429 || res.status === 503) && retry > 0
+            ? " Try again in about " + retry + " seconds." : "";
+          throw new Error((typeof errorPayload.detail === "string" ? errorPayload.detail :
+            "Analysis temporarily unavailable (HTTP " + res.status + ").") + retryText);
+        }
         const data = await res.json();
-        renderResults(data); saveToHistory(data, file.name);
+        if (!data || !Array.isArray(data.findings) || !data.mode)
+          throw new Error("The server sent an incomplete analysis.");
+        latestReview = {...data, filename:selectedFile.name, timestamp:new Date().toISOString()};
+        renderResults(data); saveToHistory(data, selectedFile.name);
         setStatus("ready", "Done — " + data.findings.length + " finding(s) · " + data.mode);
-      } catch (err) { showError(err.message); setStatus("error", "Analysis failed") }
-      finally { loading = false; analyzeBtn.disabled = false; analyzeBtn.innerHTML = "▶ Analyze with Gemini Vision" }
+      } catch (err) {
+        showError(err.name === "AbortError" ?
+          "Analysis timed out. No result was saved; please retry." :
+          (err.message || "Unable to reach the analysis service."));
+        setStatus("error", "Analysis failed");
+      } finally {
+        clearTimeout(progressTimer); clearTimeout(timeoutId);
+        loading = false; fileInput.disabled = false;
+        document.querySelectorAll(".mode-btn").forEach(btn => btn.disabled = false);
+        analyzeBtn.disabled = !file;
+        analyzeBtn.innerHTML = "▶ Analyze with Gemini Vision";
+      }
     });
 
     function renderResults(data) {
       placeholder.style.display = "none"; resultsMeta.style.display = "flex";
-      summaryText.textContent = "// " + data.summary;
+      summaryText.textContent = data.summary;
+      const overview = VCVisual.summary(data.findings);
+      $("metricTotal").textContent = overview.total;
+      $("metricCritical").textContent = overview.critical;
+      $("metricHigh").textContent = overview.high;
+      $("metricAnnotated").textContent = overview.annotated;
       badgeRow.innerHTML = "";
       const counts = {};
       data.findings.forEach(f => { counts[f.severity] = (counts[f.severity] || 0) + 1 });
@@ -833,19 +965,90 @@
         const b = document.createElement("span"); b.className = "count-badge " + s;
         b.textContent = s + " ×" + counts[s]; badgeRow.appendChild(b);
       });
-      if (data.generated_code) {
+      if (data.mode === "wireframe" && data.generated_code) {
         codeBlock.textContent = data.generated_code; codeSection.style.display = "flex";
       } else {
         splitView.style.display = "flex"; findingsList.innerHTML = "";
         data.findings.forEach((f, i) => {
           const d = document.createElement("div");
           d.className = "finding " + f.severity; d.style.animationDelay = (i * 50) + "ms";
+          d.dataset.findingIndex = String(i);
+          if (VCVisual.validBox(f.bbox)) {
+            d.dataset.located = "true"; d.tabIndex = 0;
+            d.setAttribute("role", "button");
+            d.setAttribute("aria-label", "Highlight approximate region for " + f.title);
+            d.addEventListener("click", () => focusAnnotation(i));
+            d.addEventListener("keydown", event => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault(); focusAnnotation(i);
+              }
+            });
+          }
           d.innerHTML = `<div class="finding-top"><span class="sev-badge ${f.severity}">${f.severity}</span><span class="finding-title">${esc(f.title)}</span></div><p class="finding-exp">${esc(f.explanation)}</p>${f.recommendation ? `<div class="finding-rec">${esc(f.recommendation)}</div>` : ""}`;
           findingsList.appendChild(d);
         });
-        if (!data.findings.length) findingsList.innerHTML = `<div style="color:var(--suggestion);font-family:var(--mono);font-size:13px;padding:20px">✓ No issues found — looks clean!</div>`;
+        if (!data.findings.length) findingsList.innerHTML = '<div class="annotation-note">No findings identified in this review. AI results can still miss issues.</div>';
+        renderAnnotations(data.findings);
       }
     }
+
+
+    function focusAnnotation(index) {
+      annotationLayer.querySelectorAll(".annotation-marker").forEach(marker => {
+        marker.classList.toggle("active", Number(marker.dataset.index) === index);
+      });
+      findingsList.querySelectorAll(".finding").forEach(card => {
+        card.classList.toggle("active", Number(card.dataset.findingIndex) === index);
+      });
+      const card = findingsList.querySelector('[data-finding-index="' + index + '"]');
+      if (card) card.scrollIntoView({behavior:"smooth",block:"nearest"});
+    }
+
+    function renderAnnotations(findings) {
+      annotationLayer.replaceChildren();
+      if (!splitImg.complete || !splitImg.naturalWidth) return;
+      let count = 0;
+      findings.forEach((f, i) => {
+        const box = VCVisual.placement(f.bbox, splitImg.clientWidth, splitImg.clientHeight,
+          splitImg.naturalWidth, splitImg.naturalHeight);
+        if (!box) return;
+        count++;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "annotation-marker " + f.severity;
+        button.dataset.index = String(i);
+        button.dataset.number = String(i + 1);
+        button.title = "Approximate region for " + f.title;
+        button.setAttribute("aria-label", "Show finding " + (i + 1) + ": " + f.title);
+        Object.assign(button.style, {
+          left:box.left + "px",top:box.top + "px",
+          width:box.width + "px",height:box.height + "px"
+        });
+        button.addEventListener("click", () => focusAnnotation(i));
+        annotationLayer.appendChild(button);
+      });
+      annotationNote.textContent = count
+        ? count + " approximate AI-located region(s). Select a region or finding to focus it. Verify all placements."
+        : "No reliable image locations were returned. Findings are still listed beside the image.";
+    }
+    splitImg.addEventListener("load", () => {
+      if (latestReview && latestReview.mode !== "wireframe")
+        renderAnnotations(latestReview.findings);
+    });
+    window.addEventListener("resize", () => {
+      if (latestReview && latestReview.mode !== "wireframe")
+        renderAnnotations(latestReview.findings);
+    });
+    $("downloadHTML").addEventListener("click", () => {
+      if (latestReview) VCReport.download(latestReview, "html");
+    });
+    $("downloadMarkdown").addEventListener("click", () => {
+      if (latestReview) VCReport.download(latestReview, "md");
+    });
+    $("printReport").addEventListener("click", () => {
+      if (latestReview && !VCReport.printPreview(latestReview))
+        showError("Allow pop-ups, or download the HTML report and print it as PDF.");
+    });
 
     function saveToHistory(data, filename) {
       try {
@@ -863,7 +1066,7 @@
       });
     });
 
-    function clearResults() { findingsList.innerHTML = ""; badgeRow.innerHTML = ""; codeSection.style.display = "none"; splitView.style.display = "none"; resultsMeta.style.display = "none"; placeholder.style.display = "flex" }
+    function clearResults() { findingsList.innerHTML = ""; annotationLayer.replaceChildren(); badgeRow.innerHTML = ""; codeSection.style.display = "none"; splitView.style.display = "none"; resultsMeta.style.display = "none"; placeholder.style.display = "flex" }
     function clearError() { errorBox.style.display = "none"; errorBox.textContent = "" }
     function showError(msg) { errorBox.textContent = "⚠ " + msg; errorBox.style.display = "block" }
     function setStatus(state, text) { dot.className = "dot " + state; statusText.textContent = text }

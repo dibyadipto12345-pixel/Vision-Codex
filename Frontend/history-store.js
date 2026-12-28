@@ -12,11 +12,17 @@
 
   function asText(value) { return typeof value === "string" ? value : ""; }
   function asNumber(value) { return Number.isSafeInteger(value) && value >= 0 ? value : 0; }
+  function validBox(box) {
+    return Array.isArray(box) && box.length === 4 && box.every(n =>
+      typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 1000) &&
+      box[2] > box[0] && box[3] > box[1] ? box.slice() : null;
+  }
   function normalizeFinding(value) {
     if (!value || typeof value !== "object" || !SEVERITIES.includes(value.severity)) return null;
     return {
       severity: value.severity, title: asText(value.title),
-      explanation: asText(value.explanation), recommendation: asText(value.recommendation)
+      explanation: asText(value.explanation), recommendation: asText(value.recommendation),
+      bbox: validBox(value.bbox)
     };
   }
   function normalizeRecord(value, index = 0) {

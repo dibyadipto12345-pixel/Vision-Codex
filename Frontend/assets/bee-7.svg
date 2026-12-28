@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-labelledby="title desc">
+<title id="title">BEE-7 robotic honeybee mascot</title>
+<desc id="desc">Friendly yellow pixel-style robot bee with cyan illuminated eyes, antennae and circuit wings</desc>
+<defs>
+  <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe47b"/><stop offset="1" stop-color="#f6a71f"/></linearGradient>
+  <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#1d3c52"/><stop offset="1" stop-color="#081626"/></linearGradient>
+</defs>
+<!-- pixel antennae -->
+<path d="M50 40V22h-8V14M110 40V22h8V14" fill="none" stroke="#ffd269" stroke-width="7" stroke-linejoin="round"/>
+<rect x="35" y="8" width="14" height="14" rx="3" fill="#00d9ff"/><rect x="111" y="8" width="14" height="14" rx="3" fill="#00d9ff"/>
+<!-- circuit wings -->
+<path d="M30 74H13V55h22M130 74h17V55h-22" fill="#173c55" stroke="#32dbef" stroke-width="4" stroke-linejoin="round"/>
+<path d="M21 64h9M139 64h-9" stroke="#7ceefa" stroke-width="3"/>
+<!-- golden head -->
+<path d="M44 32h72v8h12v12h10v60h-10v12h-12v8H44v-8H32v-12H22V52h10V40h12Z"
+ fill="url(#gold)" stroke="#7a4c20" stroke-width="5" stroke-linejoin="round"/>
+<path d="M39 49h82l8 13v48l-11 12H42l-11-12V62Z" fill="url(#glass)" stroke="#07121c" stroke-width="4"/>
+<!-- pixel glint & eyes -->
+<rect x="45" y="72" width="28" height="25" rx="5" fill="#00d9ff"/><rect x="87" y="72" width="28" height="25" rx="5" fill="#00d9ff"/>
+<rect x="49" y="75" width="7" height="7" fill="#c8ffff"/><rect x="91" y="75" width="7" height="7" fill="#c8ffff"/>
+<path d="M66 109h28v5H66Z" fill="#3ebbd1"/>
+<path d="M64 121h32" stroke="#ffc244" stroke-width="5" stroke-linecap="round"/>
+<path d="M57 138v8h46v-8" fill="none" stroke="#00d9ff" stroke-width="5" stroke-linecap="square"/>
+<rect x="18" y="87" width="7" height="17" fill="#ffc247"/><rect x="135" y="87" width="7" height="17" fill="#ffc247"/>
+</svg>

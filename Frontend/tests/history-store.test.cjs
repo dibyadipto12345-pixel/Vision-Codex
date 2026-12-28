@@ -154,3 +154,84 @@ test("browser inline scripts parse and shared history module is included", () =>
     assert.ok(historyPage.includes('id="' + id + '"'));
   }
 });
+
+
+const Report = require("../report.js");
+const Visual = require("../visual-review.js");
+
+test("phase 3 report HTML escapes uploaded filenames and AI content", () => {
+  const review = {filename:'<img src=x onerror=alert(1)>.png',mode:"security",
+    summary:'<script>alert("x")</script>',findings:[
+      {severity:"HIGH",title:"<b>Unsafe</b>",explanation:"<img src=x>",recommendation:"Use & checks",
+        bbox:[100,200,550,700]}]};
+  const html=Report.buildHTML(review);
+  assert.match(html,/&lt;script&gt;/);
+  assert.match(html,/&lt;img src=x&gt;/);
+  assert.doesNotMatch(html,/<script>alert/);
+  assert.doesNotMatch(html,/<img src=x/);
+  assert.match(html,/Approximate image region/);
+  assert.match(html,/Use &amp; checks/);
+});
+
+test("phase 3 reports include complete history and wireframe source", () => {
+  const db=storage();
+  History.save(db,{...data("wireframe"),findings:[finding("LOW",1)]},"draft.png");
+  const review=History.load(db)[0];
+  assert.match(Report.buildMarkdown(review),/Generated React code/);
+  assert.match(Report.buildHTML(review),/export default function UI/);
+  assert.match(Report.buildMarkdown(review),/Issue 1/);
+  assert.equal(Report.safeName("../the weird<img>.png"),"the-weird-img");
+});
+
+test("phase 3 coordinate transforms account for image letterboxing", () => {
+  assert.deepEqual(Visual.placement([0,0,1000,1000],400,400,800,400),
+    {left:0,top:100,width:400,height:200});
+  assert.deepEqual(Visual.placement([250,250,750,750],400,200,800,400),
+    {left:100,top:50,width:200,height:100});
+  assert.equal(Visual.placement([500,100,400,200],400,200,800,400),null);
+  assert.equal(Visual.placement([0,0,1000,1000],0,200,800,400),null);
+});
+
+test("phase 3 summary counts only grounded valid annotations", () => {
+  const found=[{severity:"CRITICAL",bbox:[100,150,200,250]},
+    {severity:"HIGH",bbox:[20,20,20,100]}, {severity:"MEDIUM",bbox:null}];
+  assert.deepEqual(Visual.summary(found),{total:3,critical:1,high:1,annotated:1});
+  assert.equal(Report.bbox([-1,0,500,600]),null);
+  assert.equal(Report.bbox([1,1,1,2]),null);
+});
+
+test("phase 3 local history persists valid image locations for reports", () => {
+  const db=storage();
+  History.save(db,data("security",[
+    {severity:"MEDIUM",title:"X",explanation:"Y",recommendation:"Z",bbox:[1,2,400,500]},
+    {severity:"LOW",title:"A",explanation:"B",bbox:[0,0,1500,500]}
+  ]),"chart.png");
+  const record=History.load(db)[0];
+  assert.deepEqual(record.findings_data[0].bbox,[1,2,400,500]);
+  assert.equal(record.findings_data[1].bbox,null);
+  assert.match(Report.buildMarkdown(record),/Approximate image region/);
+});
+
+test("phase 3 dashboard contains required controls and scripts", () => {
+  const html=fs.readFileSync(path.join(__dirname,"..","analyze.html"),"utf8");
+  for(const id of ["metricTotal","metricCritical","metricHigh","metricAnnotated",
+    "annotationLayer","downloadHTML","downloadMarkdown","printReport"]) {
+    assert.ok(html.includes('id="'+id+'"'),id);
+  }
+  for(const file of ["report.js","visual-review.js"]) {
+    assert.ok(html.includes('src="./'+file+'"'),file);
+  }
+});
+
+
+test("Phase 3 landing page has working production API URL, mascot and report actions", () => {
+  const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
+  assert.match(html,/vision-codex-uz4v\.onrender\.com/);
+  assert.match(html,/assets\/bee-7\.svg/);
+  assert.match(html,/href="\.\/analyze\.html"/);
+  assert.match(html,/id="quickDownloadReport"/);
+  const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)];
+  assert.ok(scripts.length);
+  scripts.forEach((m,i) => assert.doesNotThrow(
+    () => new vm.Script(m[1],{filename:"index.html:"+i})));
+});

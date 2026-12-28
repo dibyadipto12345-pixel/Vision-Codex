@@ -1049,6 +1049,28 @@
     .stat-bar { flex-wrap: wrap; }
     .stat-item { flex: 0 0 50%; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
   }
+
+  .logo-bee{width:40px;height:40px;flex-shrink:0}
+  .hero-bee{display:flex;align-items:center;gap:14px;max-width:590px;margin:28px auto 22px;
+    padding:12px 18px;border:1px solid rgba(0,212,255,.3);border-radius:14px;
+    background:rgba(10,28,44,.67);text-align:left}
+  .hero-bee img{width:74px;height:74px;object-fit:contain;flex-shrink:0;
+    filter:drop-shadow(0 0 12px rgba(0,212,255,.22))}
+  .hero-bee strong{font:700 14px 'Syne',sans-serif;color:var(--text)}
+  .hero-bee p{font-size:12px;line-height:1.5;color:var(--muted);margin-top:5px}
+  .analyzer-report-actions{display:none;gap:10px;flex-wrap:wrap;margin-top:18px}
+  .analyzer-report-actions button,.analyzer-report-actions a{
+    font:600 12px 'JetBrains Mono',monospace;cursor:pointer;
+    border:1px solid rgba(0,212,255,.3);border-radius:6px;padding:10px 13px;
+    background:rgba(0,212,255,.07);color:var(--cyan);text-decoration:none}
+  @media(max-width:600px){
+    .hero-bee{margin:22px 16px;gap:10px;padding:10px}
+    .hero-bee img{width:56px;height:56px}
+    .hero-bee strong{font-size:12px}.hero-bee p{font-size:11px}
+    .hero-actions{gap:10px}.hero-actions a{width:100%;justify-content:center}
+    .analyzer-shell{padding:16px}.analyzer-dropzone{padding:24px 10px}
+    .analyzer-report-actions button,.analyzer-report-actions a{flex:1;text-align:center}
+  }
 </style>
 </head>
 <body>
@@ -1060,7 +1082,7 @@
 <!-- ─── NAV ─── -->
 <nav>
   <div class="logo">
-    <div class="logo-icon">👁</div>
+    <img class="logo-bee" src="./assets/bee-7.svg" alt="" />
     Vision<span>Codex</span>
   </div>
   <ul>
@@ -1069,7 +1091,7 @@
     <li><a href="#process">How It Works</a></li>
     <li><a href="#tech">Tech Stack</a></li>
     <li><a href="#pricing">Pricing</a></li>
-    <li><a href="#analyzer" class="nav-cta">Analyze Now</a></li>
+    <li><a href="./analyze.html" class="nav-cta">Open Dashboard</a></li>
   </ul>
 </nav>
 
@@ -1077,7 +1099,7 @@
 <section id="hero">
   <div class="hero-badge">
     <div class="badge-dot"></div>
-    Solution Challenge 2026 — Team Vision Codex
+    Vision Codex — Visual AI code reviews
   </div>
   <h1>
     See the bugs your<br/>
@@ -1085,10 +1107,15 @@
   </h1>
   <p class="hero-sub">
     AI-powered visual code review that analyzes screenshots, architecture diagrams, 
-    flowcharts, and wireframes — powered by Google Gemini Vision on Cloud Run.
+    flowcharts, and wireframes — powered by Google Gemini with a secure Render backend.
   </p>
+  <div class="hero-bee">
+    <img src="./assets/bee-7.svg" alt="BEE-7, the robotic bee review assistant"/>
+    <div><strong>Meet BEE-7, your AI review copilot</strong>
+    <p>Visual findings, image highlights, and downloadable reports—all in one workspace.</p></div>
+  </div>
   <div class="hero-actions">
-    <a href="#analyzer" class="btn-primary">▶ Analyze an Artifact</a>
+    <a href="./analyze.html" class="btn-primary">▶ Open Visual Dashboard</a>
     <a href="#features" class="btn-ghost">Explore Features →</a>
   </div>
 
@@ -1101,7 +1128,7 @@
     </div>
     <div class="terminal-body">
       <div><span class="t-comment">// Analyzing: system_architecture.png</span></div>
-      <div><span class="t-key">status</span>: <span class="t-val">PROCESSING</span> → Gemini 1.5 Pro Vision</div>
+      <div><span class="t-key">status</span>: <span class="t-val">PROCESSING</span> → Gemini model fallback</div>
       <div><br/></div>
       <div><span class="t-err">⚠ CRITICAL</span>  Database: Single point of failure detected</div>
       <div><span class="t-err">⚠ HIGH    </span>  Missing caching layer (Redis recommended)</div>
@@ -1166,6 +1193,11 @@
         <div class="analyzer-summary" id="analyzerSummary"></div>
         <div id="analyzerFindings"></div>
         <pre class="analyzer-code" id="analyzerCode"></pre>
+        <div class="analyzer-report-actions" id="analyzerReportActions">
+          <button type="button" id="quickDownloadReport">Download review report</button>
+          <button type="button" id="quickDownloadMarkdown">Markdown</button>
+          <a href="./analyze.html">Open visual dashboard</a>
+        </div>
       </div>
     </div>
   </div>
@@ -1760,9 +1792,11 @@
   </div>
 </footer>
 
+<script src="./history-store.js"></script>
+<script src="./report.js"></script>
 <script>
   // Live visual analyzer
-  const ANALYZER_API_BASE = window.VISION_CODEX_API_BASE || "http://localhost:8080";
+  const ANALYZER_API_BASE = window.VISION_CODEX_API_BASE || "https://vision-codex-uz4v.onrender.com";
   const analyzerDropzone = document.getElementById("analyzerDropzone");
   const analyzerFileInput = document.getElementById("analyzerFileInput");
   const analyzerPreview = document.getElementById("analyzerPreview");
@@ -1776,6 +1810,7 @@
   const analyzerFileLabel = document.getElementById("analyzerFileLabel");
   let analyzerFile = null;
   let analyzerMode = "security";
+  let latestHomepageReview = null, homepageImageURL = null;
 
   document.querySelectorAll(".analyzer-mode").forEach((button) => {
     button.addEventListener("click", () => {
@@ -1801,7 +1836,11 @@
     if (file.size > 8 * 1024 * 1024) return showAnalyzerError("That file is larger than 8MB. Please choose a smaller image.");
     analyzerFile = file;
     analyzerFileLabel.textContent = file.name;
-    analyzerPreview.src = URL.createObjectURL(file);
+    if (homepageImageURL) URL.revokeObjectURL(homepageImageURL);
+    homepageImageURL = URL.createObjectURL(file);
+    analyzerPreview.src = homepageImageURL;
+    latestHomepageReview = null;
+    document.getElementById("analyzerReportActions").style.display = "none";
     analyzerPreview.style.display = "block";
     analyzerSubmit.disabled = false;
     analyzerError.style.display = "none";
@@ -1823,7 +1862,12 @@
         throw new Error(error.detail || `Request failed with status ${response.status}`);
       }
       const data = await response.json();
+      latestHomepageReview = {...data, filename:analyzerFile.name,
+        timestamp:new Date().toISOString()};
       renderAnalyzerResults(data);
+      document.getElementById("analyzerReportActions").style.display = "flex";
+      try { VCReviewHistory.save(localStorage, data, analyzerFile.name); }
+      catch (_) { showAnalyzerError("Review complete, but browser history could not be saved. Download the report instead."); }
       analyzerStatus.textContent = `Analysis complete · ${data.findings.length} finding(s)`;
     } catch (error) {
       showAnalyzerError(`Error: ${error.message}`);
@@ -1841,12 +1885,19 @@
       element.innerHTML = `<span class="analyzer-badge ${finding.severity}">${finding.severity}</span><h3>${escapeHtml(finding.title)}</h3><p>${escapeHtml(finding.explanation)}</p>${finding.recommendation ? `<p class="recommendation">→ ${escapeHtml(finding.recommendation)}</p>` : ""}`;
       analyzerFindings.appendChild(element);
     });
-    analyzerCode.style.display = data.generated_code ? "block" : "none";
+    analyzerCode.style.display = data.mode === "wireframe" && data.generated_code ? "block" : "none";
     analyzerCode.textContent = data.generated_code || "";
     analyzerResults.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   function showAnalyzerError(message) { analyzerError.textContent = message; analyzerError.style.display = "block"; }
   function escapeHtml(value) { const element = document.createElement("div"); element.textContent = value || ""; return element.innerHTML; }
+
+  document.getElementById("quickDownloadReport").addEventListener("click", () => {
+    if (latestHomepageReview) VCReport.download(latestHomepageReview, "html");
+  });
+  document.getElementById("quickDownloadMarkdown").addEventListener("click", () => {
+    if (latestHomepageReview) VCReport.download(latestHomepageReview, "md");
+  });
 
   // Scroll reveal
   const reveals = document.querySelectorAll('.reveal');
