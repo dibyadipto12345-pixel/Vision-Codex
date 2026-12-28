@@ -992,6 +992,64 @@
       }
     }
 
+
+    function focusAnnotation(index) {
+      annotationLayer.querySelectorAll(".annotation-marker").forEach(marker => {
+        marker.classList.toggle("active", Number(marker.dataset.index) === index);
+      });
+      findingsList.querySelectorAll(".finding").forEach(card => {
+        card.classList.toggle("active", Number(card.dataset.findingIndex) === index);
+      });
+      const card = findingsList.querySelector('[data-finding-index="' + index + '"]');
+      if (card) card.scrollIntoView({behavior:"smooth",block:"nearest"});
+    }
+
+    function renderAnnotations(findings) {
+      annotationLayer.replaceChildren();
+      if (!splitImg.complete || !splitImg.naturalWidth) return;
+      let count = 0;
+      findings.forEach((f, i) => {
+        const box = VCVisual.placement(f.bbox, splitImg.clientWidth, splitImg.clientHeight,
+          splitImg.naturalWidth, splitImg.naturalHeight);
+        if (!box) return;
+        count++;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "annotation-marker " + f.severity;
+        button.dataset.index = String(i);
+        button.dataset.number = String(i + 1);
+        button.title = "Approximate region for " + f.title;
+        button.setAttribute("aria-label", "Show finding " + (i + 1) + ": " + f.title);
+        Object.assign(button.style, {
+          left:box.left + "px",top:box.top + "px",
+          width:box.width + "px",height:box.height + "px"
+        });
+        button.addEventListener("click", () => focusAnnotation(i));
+        annotationLayer.appendChild(button);
+      });
+      annotationNote.textContent = count
+        ? count + " approximate AI-located region(s). Select a region or finding to focus it. Verify all placements."
+        : "No reliable image locations were returned. Findings are still listed beside the image.";
+    }
+    splitImg.addEventListener("load", () => {
+      if (latestReview && latestReview.mode !== "wireframe")
+        renderAnnotations(latestReview.findings);
+    });
+    window.addEventListener("resize", () => {
+      if (latestReview && latestReview.mode !== "wireframe")
+        renderAnnotations(latestReview.findings);
+    });
+    $("downloadHTML").addEventListener("click", () => {
+      if (latestReview) VCReport.download(latestReview, "html");
+    });
+    $("downloadMarkdown").addEventListener("click", () => {
+      if (latestReview) VCReport.download(latestReview, "md");
+    });
+    $("printReport").addEventListener("click", () => {
+      if (latestReview && !VCReport.printPreview(latestReview))
+        showError("Allow pop-ups, or download the HTML report and print it as PDF.");
+    });
+
     function saveToHistory(data, filename) {
       try {
         VCReviewHistory.save(localStorage, data, filename);
