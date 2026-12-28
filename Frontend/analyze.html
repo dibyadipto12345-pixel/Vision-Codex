@@ -859,11 +859,13 @@
   <script>
     const API_BASE = "https://vision-codex-uz4v.onrender.com";
     let file = null, mode = "security", loading = false;
+    let currentPreviewURL = null, latestReview = null, progressTimer = null;
     const $ = id => document.getElementById(id);
     const dropzone = $("dropzone"), fileInput = $("fileInput"), dzContent = $("dzContent"),
       previewImg = $("preview-img"), filenameEl = $("filename"), analyzeBtn = $("analyzeBtn"),
       dot = $("dot"), statusText = $("statusText"), errorBox = $("errorBox"),
       resultsMeta = $("resultsMeta"), summaryText = $("summaryText"), badgeRow = $("badgeRow"),
+      annotationLayer = $("annotationLayer"), annotationNote = $("annotationNote"),
       splitView = $("splitView"), splitImg = $("splitImg"), splitLabel = $("splitLabel"),
       findingsList = $("findingsList"), codeSection = $("codeSection"),
       codeBlock = $("codeBlock"), copyBtn = $("copyBtn"), placeholder = $("placeholder");
@@ -874,13 +876,24 @@
     fileInput.addEventListener("change", e => { if (e.target.files[0]) loadFile(e.target.files[0]) });
 
     function loadFile(f) {
-      file = f; const url = URL.createObjectURL(f);
-      previewImg.src = url; previewImg.style.display = "block";
+      if (loading || !f) return;
+      if (!["image/png","image/jpeg","image/webp"].includes(f.type)) {
+        showError("Please select a PNG, JPEG or WebP image."); return;
+      }
+      if (f.size > 8 * 1024 * 1024) {
+        showError("The image must be no larger than 8 MB."); return;
+      }
+      const oldURL = currentPreviewURL;
+      currentPreviewURL = URL.createObjectURL(f);
+      file = f; latestReview = null;
+      previewImg.src = currentPreviewURL; previewImg.style.display = "block";
       dzContent.style.display = "none";
       filenameEl.textContent = f.name; filenameEl.style.display = "block";
-      splitImg.src = url; splitLabel.textContent = f.name;
+      splitImg.src = currentPreviewURL; splitLabel.textContent = f.name;
       analyzeBtn.disabled = false;
+      clearResults();
       setStatus("ready", "Ready — " + f.name); clearError();
+      if (oldURL) URL.revokeObjectURL(oldURL);
     }
 
     document.querySelectorAll(".mode-btn").forEach(btn => {
