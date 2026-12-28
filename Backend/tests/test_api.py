@@ -249,3 +249,42 @@ def test_request_timeout_frees_slot_and_sets_retry_after(monkeypatch):
         retry = client.post("/analyze", data={"mode": "security"},
                              files={"file": ("valid.png", PNG, "image/png")})
         assert retry.status_code == 200
+
+
+
+@pytest.mark.parametrize("coordinates,expected", [
+    ([100, 200, 700, 900], [100, 200, 700, 900]),
+    ([0, 0, 1000, 1000], [0, 0, 1000, 1000]),
+    ([200, 200, 100, 900], None),
+    ([-5, 200, 200, 900], None),
+    ([0, 0, 1001, 1000], None),
+    ([20, 30, 40], None),
+])
+def test_optional_annotation_boxes_do_not_break_review(monkeypatch, coordinates, expected):
+    payload = {
+        "summary": "Issue found",
+        "findings": [{"severity": "MEDIUM", "title": "Visible flaw",
+                      "explanation": "Shown in image", "bbox": coordinates}]
+    }
+    async def mocked_model(**kwargs):
+        assert "ORIGINAL IMAGE" in kwargs["prompt"]
+        return json.dumps(payload)
+    monkeypatch.setattr(main, "call_gemini", mocked_model)
+    with TestClient(main.app) as client:
+        response = client.post("/analyze", data={"mode": "security"},
+                               files={"file": ("code.png", PNG, "image/png")})
+    assert response.status_code == 200
+    assert response.json()["findings"][0]["bbox"] == expected
+
+
+def test_wireframe_does_not_request_annotation_boxes(monkeypatch):
+    async def mocked_model(**kwargs):
+        assert "ORIGINAL IMAGE" not in kwargs["prompt"]
+        return json.dumps({"summary": "UI generated", "findings": [],
+                           "generated_code": "export default function UI(){return <main />}"})
+    monkeypatch.setattr(main, "call_gemini", mocked_model)
+    with TestClient(main.app) as client:
+        response = client.post("/analyze", data={"mode": "wireframe"},
+                               files={"file": ("layout.png", PNG, "image/png")})
+    assert response.status_code == 200
+    assert "export default" in response.json()["generated_code"]
