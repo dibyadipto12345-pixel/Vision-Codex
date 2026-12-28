@@ -222,3 +222,16 @@ test("phase 3 dashboard contains required controls and scripts", () => {
     assert.ok(html.includes('src="./'+file+'"'),file);
   }
 });
+
+
+test("Phase 3 landing page has working production API URL, mascot and report actions", () => {
+  const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
+  assert.match(html,/vision-codex-uz4v\.onrender\.com/);
+  assert.match(html,/assets\/bee-7\.svg/);
+  assert.match(html,/href="\.\/analyze\.html"/);
+  assert.match(html,/id="quickDownloadReport"/);
+  const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)];
+  assert.ok(scripts.length);
+  scripts.forEach((m,i) => assert.doesNotThrow(
+    () => new vm.Script(m[1],{filename:"index.html:"+i})));
+});
