@@ -1160,6 +1160,7 @@
         <button type="button" class="analyzer-mode" data-mode="wireframe">🎨 Wireframe → React</button>
       </div>
       <button type="button" class="analyzer-submit" id="analyzerSubmit" disabled>▶ Analyze with Gemini Vision</button>
+      <button type="button" id="cancelReview" hidden style="margin:10px 0;padding:8px 14px;cursor:pointer">Stop waiting</button>
       <div class="analyzer-status" id="analyzerStatus" aria-live="polite"></div>
       <div class="analyzer-error" id="analyzerError" role="alert"></div>
       <div class="analyzer-results" id="analyzerResults">
@@ -1760,6 +1761,7 @@
   </div>
 </footer>
 
+<script src="./Frontend/review-client.js?v=2"></script>
 <script>
   // Live visual analyzer
   const ANALYZER_API_BASE = "https://vision-codex-uz4v.onrender.com";
@@ -1812,17 +1814,9 @@
     analyzerSubmit.disabled = true;
     analyzerResults.style.display = "none";
     analyzerError.style.display = "none";
-    analyzerStatus.textContent = `status: PROCESSING → Gemini Vision (${analyzerMode})...`;
-    const formData = new FormData();
-    formData.append("file", analyzerFile);
-    formData.append("mode", analyzerMode);
     try {
-      const response = await fetch(`${ANALYZER_API_BASE}/analyze`, { method: "POST", body: formData });
-      if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(error.detail || `Request failed with status ${response.status}`);
-      }
-      const data = await response.json();
+      const data = await VCClient.analyze(ANALYZER_API_BASE, analyzerFile, analyzerMode,
+        message => { analyzerStatus.textContent = message; });
       renderAnalyzerResults(data);
       analyzerStatus.textContent = `Analysis complete · ${data.findings.length} finding(s)`;
     } catch (error) {

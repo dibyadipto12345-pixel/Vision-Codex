@@ -282,7 +282,7 @@ test("both review forms release controls on throttling and cancellation", async 
   const previous = global.document;
   global.document = {getElementById: id => id === "cancelReview" ? cancel : save};
   t.after(() => { if (previous) global.document = previous; else delete global.document; });
-  const fetch = t.mock.method(global, "fetch", async () =>
+  const fetch = t.mock.method(global, "fetch", async url => url === "/health" ? Response.json({status:"ok",gemini_ready:true}) :
     new Response("{}", {status:429, headers:{"Retry-After":"12"}}));
   await assert.rejects(VCClient.analyze("", "file", "security"), /12 seconds/);
   assert.equal(save.disabled, false);
@@ -294,4 +294,85 @@ test("both review forms release controls on throttling and cancellation", async 
   await assert.rejects(pending, /Stopped waiting/);
   assert.equal(cancel.hidden, true);
   assert.equal(save.disabled, false);
+});
+
+
+function mockReview(t, handler) {
+  const previous = global.document;
+  const cancel = {}, save = {};
+  global.document = {getElementById: id => id === "cancelReview" ? cancel : save};
+  t.after(() => { if (previous) global.document = previous; else delete global.document; });
+  t.mock.method(global, "fetch", handler);
+  return cancel;
+}
+
+const healthy = () => Response.json({status:"ok", gemini_ready:true});
+const flush = () => new Promise(resolve => setImmediate(resolve));
+
+test("cold start retries only health, respects Retry-After and uploads once", async t => {
+  t.mock.timers.enable({apis:["setTimeout", "Date"], now:1000});
+  const calls = [], messages = [];
+  mockReview(t, async (url, options) => {
+    calls.push(url);
+    if (url === "/analyze") {
+      assert.equal(options.method, "POST");
+      return Response.json(data());
+    }
+    assert.equal(options.body, undefined);
+    if (calls.length === 1) throw new TypeError("offline");
+    if (calls.length === 2) return new Response("<html>starting</html>");
+    if (calls.length === 3) return new Response("", {status:503, headers:{"Retry-After":"10"}});
+    return healthy();
+  });
+  const review = VCClient.analyze("", "file", "security", message => messages.push(message));
+  for (const ms of [2000, 4000, 9999]) {
+    await flush();
+    t.mock.timers.tick(ms);
+  }
+  await flush();
+  assert.deepEqual(calls, ["/health", "/health", "/health"]);
+  assert.ok(messages.some(m => m.includes("Waking")));
+  t.mock.timers.tick(1);
+  assert.equal((await review).mode, "security");
+  assert.deepEqual(calls.slice(3), ["/health", "/analyze"]);
+});
+
+test("cancel during backoff never sends an image", async t => {
+  let calls = 0;
+  const cancel = mockReview(t, async () => { calls++; return new Response("", {status:502}); });
+  const review = VCClient.analyze("", "file", "security");
+  await flush();
+  cancel.onclick();
+  await assert.rejects(review, /No image was sent/);
+  assert.equal(calls, 1);
+});
+
+test("startup deadline stops a stalled health check", async t => {
+  t.mock.timers.enable({apis:["setTimeout","Date"], now:1000});
+  mockReview(t, (url, {signal}) => {
+    assert.equal(url, "/health");
+    return new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
+  });
+  const result = assert.rejects(VCClient.analyze("", "file", "security"), /two minutes/);
+  t.mock.timers.tick(120000);
+  await result;
+});
+
+test("missing configuration prevents uploads", async t => {
+  mockReview(t, async url => {
+    assert.equal(url, "/health");
+    return Response.json({status:"ok", gemini_ready:false});
+  });
+  await assert.rejects(VCClient.analyze("", "file", "security"), /not configured/);
+});
+
+test("a lost analysis response is never retried", async t => {
+  let uploads = 0;
+  mockReview(t, async url => {
+    if (url === "/health") return healthy();
+    uploads++;
+    throw new TypeError("connection lost");
+  });
+  await assert.rejects(VCClient.analyze("", "file", "security"), /Cannot reach/);
+  assert.equal(uploads, 1);
 });

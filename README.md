@@ -8,6 +8,10 @@ Paste, drop or select a PNG, JPEG or WebP (8 MB and 20 megapixels maximum). Remo
 
 The API limits concurrent uploads and checks declared request length before parsing multipart data. Configure a request-body limit at the hosting proxy too, especially for chunked uploads.
 
+### First review after inactivity
+
+When you click Analyze, the browser checks `/health` for up to two minutes before uploading. A sleeping Render instance can take time to start. The browser retries startup responses and temporary connection failures with backoff, respecting Retry-After. Stop waiting during startup cancels the check without uploading the image. Once ready, the browser sends one analysis request with its own timeout. It never automatically repeats an upload. No background keep-alive traffic is generated.
+
 ## Local setup on Windows
 
 Install Python **3.12** (3.11+ supported). In PowerShell, open the repository folder and run:
