@@ -867,14 +867,14 @@
     </div>
   </main>
 
-  <script src="./review-client.js"></script>
+  <script src="./review-client.js?v=2"></script>
   <script src="./history-store.js"></script>
   <script src="./report.js"></script>
   <script src="./visual-review.js"></script>
   <script>
     const API_BASE = window.VISION_CODEX_API_BASE || "https://vision-codex-uz4v.onrender.com";
     let file = null, mode = "security", loading = false;
-    let currentPreviewURL = null, latestReview = null, progressTimer = null;
+    let currentPreviewURL = null, latestReview = null;
     const $ = id => document.getElementById(id);
     const dropzone = $("dropzone"), fileInput = $("fileInput"), dzContent = $("dzContent"),
       previewImg = $("preview-img"), filenameEl = $("filename"), analyzeBtn = $("analyzeBtn"),
@@ -924,12 +924,9 @@
       fileInput.disabled = true;
       document.querySelectorAll(".mode-btn").forEach(btn => btn.disabled = true);
       analyzeBtn.innerHTML = '<span class="spinner"></span> Analyzing…';
-      setStatus("working", "Connecting to analysis server…");
-      progressTimer = setTimeout(() => {
-        if (loading) setStatus("working", "BEE-7 is reviewing your screenshot…");
-      }, 12000);
       try {
-        const data = await VCClient.analyze(API_BASE, selectedFile, selectedMode);
+        const data = await VCClient.analyze(API_BASE, selectedFile, selectedMode,
+          message => setStatus("working", message));
         latestReview = {...data, filename:selectedFile.name, timestamp:new Date().toISOString()};
         renderResults(data);
         if ($('saveReview').checked) saveToHistory(data, selectedFile.name);
@@ -940,7 +937,6 @@
           (err.message || "Unable to reach the analysis service."));
         setStatus("error", "Analysis failed");
       } finally {
-        clearTimeout(progressTimer);
         loading = false; fileInput.disabled = false;
         document.querySelectorAll(".mode-btn").forEach(btn => btn.disabled = false);
         analyzeBtn.disabled = !file;

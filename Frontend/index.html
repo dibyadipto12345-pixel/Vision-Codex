@@ -934,7 +934,7 @@
   </div>
 </footer>
 
-<script src="./review-client.js"></script>
+<script src="./review-client.js?v=2"></script>
   <script src="./history-store.js"></script>
 <script src="./report.js"></script>
 <script>
@@ -1009,9 +1009,9 @@
     analyzerSubmit.disabled = true;
     analyzerResults.style.display = "none";
     analyzerError.style.display = "none";
-    analyzerStatus.textContent = `status: PROCESSING → Gemini Vision (${analyzerMode})...`;
     try {
-      const data = await VCClient.analyze(ANALYZER_API_BASE, analyzerFile, analyzerMode);
+      const data = await VCClient.analyze(ANALYZER_API_BASE, analyzerFile, analyzerMode,
+        message => { analyzerStatus.textContent = message; });
       latestHomepageReview = {...data, filename:analyzerFile.name,
         timestamp:new Date().toISOString()};
       renderAnalyzerResults(data);
