@@ -757,6 +757,14 @@
     .results-actions button:focus-visible,.annotation-marker:focus-visible,.mode-btn:focus-visible{
       outline:2px solid var(--accent);outline-offset:2px}
   </style>
+<style>
+    .review-options { margin:12px 0; color:#b1c4dd; font:normal 13px/1.55 system-ui; }
+    .review-options label { display:flex; align-items:center; gap:8px; margin-top:8px; color:#eef6ff; cursor:pointer }
+    #saveReview { width:16px; height:16px; accent-color:#43daf5 }
+    #cancelReview { background:transparent; border:1px solid #7291ad; border-radius:8px; color:#dfebfa; padding:9px 16px; margin:10px 0; cursor:pointer }
+    :focus-visible,.dropzone:focus-within { outline:2px solid #66e0ff; outline-offset:3px }
+    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}.reveal,.finding{opacity:1!important;transform:none!important}}
+  </style>
 </head>
 
 <body>
@@ -779,7 +787,7 @@
       <div>
         <span class="section-label">01 — ARTIFACT</span>
         <div class="dropzone" id="dropzone">
-          <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp" />
+          <input type="file" id="fileInput" aria-label="Choose a screenshot" accept="image/png,image/jpeg,image/webp" />
           <div class="dz-content" id="dzContent">
             <div class="dz-icon">📁</div>
             <div class="dz-title">Drop your visual artifact here</div>
@@ -800,11 +808,17 @@
       </div>
       <div>
         <span class="section-label">03 — ANALYZE</span>
+        <div class="review-options">
+          Paste a screenshot or choose an image up to 8 MB and 20 megapixels.
+          Remove secrets first. Analyze sends the image to our server and Google Gemini.
+          <label><input type="checkbox" id="saveReview" checked> Save this review in browser history</label>
+        </div>
         <button class="analyze-btn" id="analyzeBtn" disabled>▶ Analyze with Gemini Vision</button>
+        <button type="button" id="cancelReview" hidden>Stop waiting</button>
       </div>
-      <div class="status-bar"><span class="dot" id="dot"></span><span id="statusText">Upload an image to begin</span>
+      <div class="status-bar"><span class="dot" id="dot"></span><span id="statusText" role="status">Upload an image to begin</span>
       </div>
-      <div class="error-box" id="errorBox"></div>
+      <div class="error-box" id="errorBox" role="alert"></div>
       <a class="history-link" href="./history.html">📊 View Review History →</a>
     </div>
 
@@ -853,11 +867,12 @@
     </div>
   </main>
 
+  <script src="./review-client.js"></script>
   <script src="./history-store.js"></script>
   <script src="./report.js"></script>
   <script src="./visual-review.js"></script>
   <script>
-    const API_BASE = "https://vision-codex-uz4v.onrender.com";
+    const API_BASE = window.VISION_CODEX_API_BASE || "https://vision-codex-uz4v.onrender.com";
     let file = null, mode = "security", loading = false;
     let currentPreviewURL = null, latestReview = null, progressTimer = null;
     const $ = id => document.getElementById(id);
@@ -875,14 +890,12 @@
     dropzone.addEventListener("drop", e => { e.preventDefault(); dropzone.classList.remove("drag-over"); if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]) });
     fileInput.addEventListener("change", e => { if (e.target.files[0]) loadFile(e.target.files[0]) });
 
+    VCClient.attachPaste(loadFile);
     function loadFile(f) {
       if (loading || !f) return;
-      if (!["image/png","image/jpeg","image/webp"].includes(f.type)) {
-        showError("Please select a PNG, JPEG or WebP image."); return;
-      }
-      if (f.size > 8 * 1024 * 1024) {
-        showError("The image must be no larger than 8 MB."); return;
-      }
+      fileInput.value = "";
+      const error = VCClient.checkFile(f);
+      if (error) { showError(error); return; }
       const oldURL = currentPreviewURL;
       currentPreviewURL = URL.createObjectURL(f);
       file = f; latestReview = null;
@@ -915,25 +928,11 @@
       progressTimer = setTimeout(() => {
         if (loading) setStatus("working", "BEE-7 is reviewing your screenshot…");
       }, 12000);
-      const fd = new FormData(); fd.append("file", selectedFile); fd.append("mode", selectedMode);
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 155000);
       try {
-        const res = await fetch(API_BASE + "/analyze",
-          { method: "POST", body: fd, signal: controller.signal });
-        if (!res.ok) {
-          const errorPayload = await res.json().catch(() => ({}));
-          const retry = Number(res.headers.get("Retry-After"));
-          const retryText = (res.status === 429 || res.status === 503) && retry > 0
-            ? " Try again in about " + retry + " seconds." : "";
-          throw new Error((typeof errorPayload.detail === "string" ? errorPayload.detail :
-            "Analysis temporarily unavailable (HTTP " + res.status + ").") + retryText);
-        }
-        const data = await res.json();
-        if (!data || !Array.isArray(data.findings) || !data.mode)
-          throw new Error("The server sent an incomplete analysis.");
+        const data = await VCClient.analyze(API_BASE, selectedFile, selectedMode);
         latestReview = {...data, filename:selectedFile.name, timestamp:new Date().toISOString()};
-        renderResults(data); saveToHistory(data, selectedFile.name);
+        renderResults(data);
+        if ($('saveReview').checked) saveToHistory(data, selectedFile.name);
         setStatus("ready", "Done — " + data.findings.length + " finding(s) · " + data.mode);
       } catch (err) {
         showError(err.name === "AbortError" ?
@@ -941,7 +940,7 @@
           (err.message || "Unable to reach the analysis service."));
         setStatus("error", "Analysis failed");
       } finally {
-        clearTimeout(progressTimer); clearTimeout(timeoutId);
+        clearTimeout(progressTimer);
         loading = false; fileInput.disabled = false;
         document.querySelectorAll(".mode-btn").forEach(btn => btn.disabled = false);
         analyzeBtn.disabled = !file;
@@ -1060,13 +1059,17 @@
       }
     }
 
-    copyBtn.addEventListener("click", () => {
-      navigator.clipboard.writeText(codeBlock.textContent).then(() => {
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(codeBlock.textContent);
         copyBtn.textContent = "Copied!"; setTimeout(() => { copyBtn.textContent = "Copy code" }, 2000);
-      });
+      } catch (_) { showError("Clipboard unavailable. Select and copy the code manually."); }
     });
 
-    function clearResults() { findingsList.innerHTML = ""; annotationLayer.replaceChildren(); badgeRow.innerHTML = ""; codeSection.style.display = "none"; splitView.style.display = "none"; resultsMeta.style.display = "none"; placeholder.style.display = "flex" }
+    function clearResults() {
+      latestReview = null; codeBlock.textContent = ""; summaryText.textContent = "";
+      ["metricTotal","metricCritical","metricHigh","metricAnnotated"].forEach(id => $(id).textContent = "0");
+      findingsList.innerHTML = ""; annotationLayer.replaceChildren(); badgeRow.innerHTML = ""; codeSection.style.display = "none"; splitView.style.display = "none"; resultsMeta.style.display = "none"; placeholder.style.display = "flex" }
     function clearError() { errorBox.style.display = "none"; errorBox.textContent = "" }
     function showError(msg) { errorBox.textContent = "⚠ " + msg; errorBox.style.display = "block" }
     function setStatus(state, text) { dot.className = "dot " + state; statusText.textContent = text }

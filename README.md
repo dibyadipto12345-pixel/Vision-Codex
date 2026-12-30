@@ -2,7 +2,13 @@
 
 AI-powered visual code review for **Security**, **Architecture**, **Performance**, and **Wireframe → React**. The static frontend is on GitHub Pages; the Python API is hosted separately on Render.
 
-## Phase 1: Repair Python on Windows
+## Reviewing a screenshot
+
+Paste, drop or select a PNG, JPEG or WebP (8 MB and 20 megapixels maximum). Remove private data first. Both analyzers send images through Render to Google Gemini when you click Analyze. Uncheck **Save this review in browser history** to skip local saving for the current page. History stores filenames, review text and generated code without the original image. **Stop waiting** cancels the browser request. The server may still complete it and consume quota.
+
+The API limits concurrent uploads and checks declared request length before parsing multipart data. Configure a request-body limit at the hosting proxy too, especially for chunked uploads.
+
+## Local setup on Windows
 
 Install Python **3.12** (3.11+ supported). In PowerShell, open the repository folder and run:
 
@@ -50,7 +56,7 @@ GitHub Pages publishes `Frontend/` from the `main` branch but **cannot run Pytho
 | `ALLOWED_ORIGINS` | `https://dibyadipto12345-pixel.github.io` |
 | `GEMINI_TIMEOUT_MS` | `90000` |
 
-Redeploy Render **after** the backend updates reach `main`. The current `Frontend/analyze.html` points to `https://vision-codex-uz4v.onrender.com`. If you change the backend address, update `API_BASE` in that frontend file. For local testing, change it to `http://localhost:8080`. **Never publish the key in GitHub Pages.**
+Redeploy Render **after** the backend updates reach `main`. The current `Frontend/analyze.html` points to `https://vision-codex-uz4v.onrender.com`. If you change the backend address, update `API_BASE` in that frontend file. For local testing on port 5500, set `window.VISION_CODEX_API_BASE = 'http://localhost:8080'` before loading the analyzer scripts on either page. **Never publish the key in GitHub Pages.**
 
 ## Phase 2 Part 2: quota and timeout protection
 
@@ -73,7 +79,7 @@ The rate-limit key is the IP resolved by Uvicorn's trusted proxy handling, not a
 
 After a successful analysis, the browser saves a review in `localStorage` under `vc_history`. New reviews retain **all findings, their recommendations, and complete wireframe React code** (no ten-finding truncation). The History page offers a filename/findings search, mode and severity filters, newest/oldest ordering, full review details, individual deletion, and JSON backup export. Previous history entries remain readable; if an older review only stored ten of many findings, the details panel explicitly labels it as incomplete.
 
-**Important limitations:** History is stored on this browser/device only, not in a cloud database and not shared with other users. It disappears if browser site data is cleared. Export JSON before clearing history or changing devices. Only the latest 50 entries are retained; storage capacity varies by browser. When saving fails, the analyzer shows a warning rather than falsely claiming the review was saved. Export produces a backup file, not a cloud sync or automatic restore feature.
+**Important limitations:** History is stored on this browser/device only, not in a cloud database and not shared with other users. It disappears if browser site data is cleared. Export JSON before clearing history or changing devices. Only the latest 50 entries are retained; storage capacity varies by browser. When saving fails, the analyzer shows a warning rather than falsely claiming the review was saved. Use **Import JSON** to merge a version 2 backup (up to 10 MB). Identical reviews are skipped. Conflicting IDs, invalid records or more than 50 combined reviews stop the import before writing.
 
 History regression tests use Node's built-in runner and **do not call Gemini**:
 

@@ -235,3 +235,63 @@ test("Phase 3 landing page has working production API URL, mascot and report act
   scripts.forEach((m,i) => assert.doesNotThrow(
     () => new vm.Script(m[1],{filename:"index.html:"+i})));
 });
+
+
+require("../review-client.js");
+
+test("restore merges without replacing reviews and skips duplicates", () => {
+  const db = storage(), source = storage();
+  History.save(db, data(), "local.png");
+  History.save(source, data("wireframe"), "design.png");
+  const backup = History.exportJSON(History.load(source));
+  assert.equal(History.restore(db, backup), 1);
+  assert.equal(History.restore(db, backup), 0);
+  assert.equal(History.load(db).length, 2);
+  assert.match(History.load(db).find(r => r.mode === "wireframe").generated_code, /function UI/);
+  const conflict = JSON.parse(backup);
+  conflict.reviews[0].summary = "changed";
+  const before = db.getItem(History.KEY);
+  assert.throws(() => History.restore(db, JSON.stringify(conflict)));
+  assert.throws(() => History.restore(db, History.exportJSON([{}])));
+  assert.equal(db.getItem(History.KEY), before);
+});
+
+test("recovery never silently evicts reviews or overwrites damaged storage", () => {
+  const db = storage();
+  for (let n = 0; n < 50; n++) History.save(db, data(), n + ".png");
+  const before = db.getItem(History.KEY);
+  assert.throws(() => History.restore(db, History.exportJSON([History.recordFromAnalysis(data(), "new")])));
+  assert.equal(db.getItem(History.KEY), before);
+  db.setItem(History.KEY, "broken");
+  assert.throws(() => History.save(db, data(), "new"));
+  assert.equal(db.getItem(History.KEY), "broken");
+});
+
+test("shared client checks images and rejects inconsistent results", () => {
+  assert.equal(VCClient.checkFile({type:"image/png",size:42}), "");
+  assert.ok(VCClient.checkFile({type:"image/png",size:0}));
+  assert.ok(VCClient.checkFile({type:"image/png",size:8388609}));
+  assert.throws(() => VCClient.validate(data(), "architecture"));
+  assert.throws(() => VCClient.validate(data("security", [finding("OTHER", 1)]), "security"));
+  assert.throws(() => VCClient.validate({...data("wireframe"),generated_code:" "}, "wireframe"));
+  assert.equal(VCClient.validate(data(), "security").mode, "security");
+});
+
+test("both review forms release controls on throttling and cancellation", async t => {
+  const cancel = {}, save = {};
+  const previous = global.document;
+  global.document = {getElementById: id => id === "cancelReview" ? cancel : save};
+  t.after(() => { if (previous) global.document = previous; else delete global.document; });
+  const fetch = t.mock.method(global, "fetch", async () =>
+    new Response("{}", {status:429, headers:{"Retry-After":"12"}}));
+  await assert.rejects(VCClient.analyze("", "file", "security"), /12 seconds/);
+  assert.equal(save.disabled, false);
+  fetch.mock.mockImplementation((_, {signal}) => new Promise((resolve, reject) =>
+    signal.addEventListener("abort", () => reject(new Error()))));
+  const pending = VCClient.analyze("", "file", "security");
+  assert.equal(save.disabled, true);
+  cancel.onclick();
+  await assert.rejects(pending, /Stopped waiting/);
+  assert.equal(cancel.hidden, true);
+  assert.equal(save.disabled, false);
+});

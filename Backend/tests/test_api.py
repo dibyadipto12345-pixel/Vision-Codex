@@ -288,3 +288,37 @@ def test_wireframe_does_not_request_annotation_boxes(monkeypatch):
                                files={"file": ("layout.png", PNG, "image/png")})
     assert response.status_code == 200
     assert "export default" in response.json()["generated_code"]
+
+
+
+@pytest.mark.parametrize("box", ["unknown", [True, 0, 10, 10], [0, 0, None, 40]])
+def test_invalid_optional_location_preserves_finding(monkeypatch, box):
+    payload = {"summary": "Review", "findings": [
+        {"severity": "HIGH", "title": "Risk", "explanation": "Evidence", "bbox": box}
+    ]}
+    monkeypatch.setattr(main, "call_gemini", AsyncMock(return_value=json.dumps(payload)))
+    with TestClient(main.app) as client:
+        result = client.post("/analyze", data={"mode": "security"},
+                             files={"file": ("image.png", PNG, "image/png")})
+    assert result.status_code == 200
+    assert result.json()["findings"][0]["bbox"] is None
+    assert result.headers["cache-control"] == "no-store"
+
+
+def test_admission_before_multipart_parsing(monkeypatch):
+    import threading
+    monkeypatch.setattr(main, "upload_slots", threading.BoundedSemaphore(0))
+    with TestClient(main.app) as client:
+        busy = client.post("/analyze")
+        assert busy.status_code == 503
+        assert busy.headers["retry-after"] == "2"
+        assert client.get("/health").status_code == 200
+        assert client.post("/analyze", headers={"content-length": "9000000"}).status_code == 413
+
+
+def test_blank_summary_is_not_a_clean_review(monkeypatch):
+    monkeypatch.setattr(main, "call_gemini", AsyncMock(return_value='{"summary":" ","findings":[]}'))
+    with TestClient(main.app) as client:
+        result = client.post("/analyze", data={"mode": "security"},
+                             files={"file": ("image.png", PNG, "image/png")})
+    assert result.status_code == 502

@@ -74,14 +74,56 @@
     // Write atomically: on quota failure existing data remains intact.
     storage.setItem(KEY, JSON.stringify(items.slice(0, MAX_REVIEWS)));
   }
+  // Never overwrite unreadable history with an empty list during a write.
+  function readForUpdate(storage) {
+    const raw = storage.getItem(KEY);
+    const items = raw === null ? [] : JSON.parse(raw);
+    if (!Array.isArray(items) || items.length > MAX_REVIEWS ||
+        items.some(item => !normalizeRecord(item))) {
+      throw new Error("Cannot update damaged local history.");
+    }
+    return items.map(normalizeRecord);
+  }
+
+  function restore(storage, text) {
+    const backup = JSON.parse(text);
+    if (backup?.format !== "vision-codex-history" || backup.version !== 2 ||
+        !Array.isArray(backup.reviews) || backup.reviews.length > MAX_REVIEWS) {
+      throw new Error("Choose a Vision Codex version 2 JSON backup.");
+    }
+    const existing = readForUpdate(storage);
+    const records = new Map(existing.map(item => [item.id, item]));
+    if (records.size !== existing.length) throw new Error("Duplicate IDs in local history.");
+    for (const raw of backup.reviews) {
+      const record = normalizeRecord(raw);
+      if (!record || !raw.id || typeof raw.id !== "string" ||
+          !Array.isArray(raw.findings_data) || raw.findings_data.length !== record.findings_data.length ||
+          raw.timestamp !== record.timestamp || raw.findings !== record.findings ||
+          typeof raw.summary !== "string" || typeof raw.filename !== "string" ||
+          typeof raw.generated_code !== "string" ||
+          raw.findings_data.some(f => typeof f.title !== "string" || typeof f.explanation !== "string")) {
+        throw new Error("The backup contains an invalid review.");
+      }
+      const previous = records.get(record.id);
+      if (previous && JSON.stringify(previous) !== JSON.stringify(record)) {
+        throw new Error("Two different reviews share an ID. Nothing was imported.");
+      }
+      records.set(record.id, record);
+    }
+    if (records.size > MAX_REVIEWS) throw new Error("Import would exceed 50 reviews. Free space first.");
+    const count = records.size - existing.length;
+    if (count) persist(storage, filter([...records.values()]));
+    return count;
+  }
+
   function save(storage, data, filename, now) {
     const record = recordFromAnalysis(data, filename, now);
-    const items = load(storage);
+    const items = readForUpdate(storage);
     persist(storage, [record, ...items]);
     return record;
   }
   function remove(storage, id) {
-    const items = load(storage);
+    const items = readForUpdate(storage);
     const remaining = items.filter(x => x.id !== String(id));
     if (remaining.length === items.length) return false;
     persist(storage, remaining);
@@ -125,5 +167,5 @@
       reviews: items }, null, 2);
   }
   return { KEY, MAX_REVIEWS, load, save, remove, clear, filter, stats, status,
-    recordFromAnalysis, normalizeRecord, exportJSON };
+    recordFromAnalysis, normalizeRecord, restore, exportJSON };
 });
