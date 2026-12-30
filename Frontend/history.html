@@ -183,6 +183,9 @@ nav{display:flex;align-items:center;gap:12px;padding:0 28px;height:54px;border-b
       <option value="newest">Newest first</option><option value="oldest">Oldest first</option>
     </select>
     <button type="button" id="exportBtn">Export JSON</button>
+    <button type="button" id="restoreBtn">Import JSON</button>
+    <input type="file" id="backupFile" accept=".json,application/json" hidden>
+    <span role="status" id="restoreStatus"></span>
   </div>
   <p class="history-note">Reviews are saved only in this browser. Export a backup before clearing history or switching devices. Older reviews may have incomplete details.</p>
   <div class="history-list" id="historyList"></div>
@@ -213,7 +216,7 @@ nav{display:flex;align-items:center;gap:12px;padding:0 28px;height:54px;border-b
   function escapeHTML(text) {
     const d = document.createElement("div");
     d.textContent = text == null ? "" : String(text);
-    return d.innerHTML;
+    return d.innerHTML.replaceAll('"', "&quot;");
   }
 
   function loadHistory() {
@@ -402,6 +405,24 @@ nav{display:flex;align-items:center;gap:12px;padding:0 28px;height:54px;border-b
     sortOrder = e.target.value; renderList();
   });
 
+  const backupFile = document.getElementById("backupFile");
+  document.getElementById("restoreBtn").onclick = () => backupFile.click();
+  backupFile.onchange = async () => {
+    const file = backupFile.files[0];
+    backupFile.value = "";
+    if (!file) return;
+    const status = document.getElementById("restoreStatus");
+    try {
+      if (file.size > 10 * 1024 * 1024) throw new Error("Choose a backup under 10 MB.");
+      const text = await file.text();
+      if (!confirm("Merge this backup with browser history? Existing reviews will be kept.")) return;
+      const count = Store.restore(localStorage, text);
+      loadHistory();
+      status.textContent = count ? "Imported " + count + " review(s)." : "No new reviews.";
+    } catch (error) {
+      status.textContent = error instanceof SyntaxError ? "Invalid JSON backup." : error.message;
+    }
+  };
   document.getElementById("exportBtn").addEventListener("click", () => {
     if (!allHistory.length) { alert("There are no reviews to export."); return; }
     const blob = new Blob([Store.exportJSON(allHistory)], {type:"application/json"});

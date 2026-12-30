@@ -281,53 +281,6 @@
     line-height: 1.8;
   }
 
-  /* ─── PROBLEM SECTION ─── */
-  #problem {
-    padding: 8rem 0;
-    background: linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
-  }
-
-  .problem-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2px;
-    border-radius: 16px;
-    overflow: hidden;
-    border: 1px solid var(--border);
-  }
-
-  .prob-card {
-    background: var(--card);
-    padding: 2.5rem;
-    backdrop-filter: blur(8px);
-  }
-
-  .prob-card h3 {
-    font-family: 'Syne', sans-serif;
-    font-size: 1.4rem;
-    font-weight: 700;
-    margin-bottom: 1rem;
-  }
-
-  .prob-card p {
-    color: var(--muted);
-    font-size: 0.85rem;
-    line-height: 1.9;
-  }
-
-  .prob-icon {
-    font-size: 2.5rem;
-    margin-bottom: 1.2rem;
-  }
-
-  .prob-card.highlight {
-    background: linear-gradient(135deg, rgba(0,102,255,0.15), rgba(0,212,255,0.1));
-    border: 1px solid rgba(0,212,255,0.25);
-    grid-column: span 2;
-  }
-
-  .prob-card.highlight h3 { color: var(--cyan); font-size: 1.7rem; }
-
   /* ─── FEATURES ─── */
   #features { padding: 8rem 0; }
 
@@ -387,407 +340,6 @@
     font-size: 0.78rem;
     line-height: 1.9;
   }
-
-  /* ─── PROCESS ─── */
-  #process {
-    padding: 8rem 0;
-    background: linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
-  }
-
-  .process-steps {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-    position: relative;
-    max-width: 800px;
-    margin: 0 auto;
-  }
-
-  .process-steps::before {
-    content: '';
-    position: absolute;
-    left: 28px; top: 0; bottom: 0;
-    width: 1px;
-    background: linear-gradient(180deg, var(--cyan), var(--blue), transparent);
-  }
-
-  .step {
-    display: flex; gap: 2rem; align-items: flex-start;
-    padding: 2rem 0;
-    position: relative;
-  }
-
-  .step-num {
-    width: 56px; height: 56px;
-    background: var(--bg3);
-    border: 1px solid var(--cyan);
-    border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    font-family: 'Syne', sans-serif;
-    font-weight: 800;
-    font-size: 1rem;
-    color: var(--cyan);
-    flex-shrink: 0;
-    position: relative; z-index: 1;
-    box-shadow: 0 0 20px rgba(0,212,255,0.2);
-  }
-
-  .step-content h3 {
-    font-family: 'Syne', sans-serif;
-    font-size: 1.05rem;
-    font-weight: 700;
-    margin-bottom: 0.5rem;
-    padding-top: 0.8rem;
-  }
-
-  .step-content p {
-    color: var(--muted);
-    font-size: 0.82rem;
-    line-height: 1.9;
-  }
-
-  .step-tag {
-    display: inline-block;
-    background: rgba(0,102,255,0.15);
-    border: 1px solid rgba(0,102,255,0.3);
-    color: #6b9fff;
-    font-size: 0.65rem;
-    padding: 0.2rem 0.6rem;
-    border-radius: 4px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    margin-bottom: 0.5rem;
-  }
-
-  /* ─── TECH STACK ─── */
-  #tech { padding: 8rem 0; }
-
-  .tech-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1.5rem;
-  }
-
-  .tech-category {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 2rem;
-    backdrop-filter: blur(8px);
-  }
-
-  .tech-category h3 {
-    font-family: 'Syne', sans-serif;
-    font-size: 0.8rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--cyan);
-    margin-bottom: 1.5rem;
-    padding-bottom: 0.8rem;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .tech-item {
-    display: flex; align-items: center; gap: 0.8rem;
-    padding: 0.7rem 0;
-    border-bottom: 1px solid rgba(255,255,255,0.04);
-    font-size: 0.8rem;
-  }
-  .tech-item:last-child { border-bottom: none; }
-
-  .tech-dot {
-    width: 6px; height: 6px;
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
-  .dot-ai { background: #ff6b6b; }
-  .dot-fe { background: #61dafb; }
-  .dot-be { background: #68d391; }
-  .dot-db { background: #f6ad55; }
-  .dot-auth { background: #b794f4; }
-  .dot-dev { background: #76e4f7; }
-
-  .tech-name { color: var(--text); font-weight: 500; }
-  .tech-desc { color: var(--muted); font-size: 0.72rem; margin-left: auto; }
-
-  /* ─── PRICING ─── */
-  #pricing {
-    padding: 8rem 0;
-    background: linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
-  }
-
-  .pricing-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1.5rem;
-    max-width: 1000px;
-    margin: 0 auto;
-  }
-
-  .price-card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 2.5rem 2rem;
-    position: relative;
-    overflow: hidden;
-    transition: transform 0.3s, box-shadow 0.3s;
-  }
-  .price-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 20px 60px rgba(0,212,255,0.1);
-  }
-
-  .price-card.featured {
-    border-color: var(--cyan);
-    background: linear-gradient(135deg, rgba(0,102,255,0.15), rgba(0,212,255,0.1));
-  }
-
-  .price-card.featured::before {
-    content: 'MOST POPULAR';
-    position: absolute; top: -1px; left: 50%; transform: translateX(-50%);
-    background: linear-gradient(90deg, var(--blue), var(--cyan));
-    color: #000;
-    font-size: 0.6rem;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    padding: 0.3rem 1.2rem;
-    border-radius: 0 0 8px 8px;
-  }
-
-  .price-tier {
-    font-size: 0.75rem;
-    color: var(--muted);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    margin-bottom: 0.8rem;
-  }
-
-  .price-amount {
-    font-family: 'Syne', sans-serif;
-    font-size: 3rem;
-    font-weight: 800;
-    letter-spacing: -0.04em;
-    color: var(--text);
-    line-height: 1;
-    margin-bottom: 0.3rem;
-  }
-  .price-amount sup {
-    font-size: 1.2rem;
-    vertical-align: super;
-    color: var(--muted);
-  }
-
-  .price-period {
-    font-size: 0.75rem;
-    color: var(--muted);
-    margin-bottom: 2rem;
-  }
-
-  .price-features { list-style: none; margin-bottom: 2rem; }
-  .price-features li {
-    font-size: 0.78rem;
-    padding: 0.55rem 0;
-    border-bottom: 1px solid rgba(255,255,255,0.04);
-    display: flex; align-items: center; gap: 0.6rem;
-    color: var(--muted);
-  }
-  .price-features li .check { color: var(--teal); font-size: 0.9rem; }
-  .price-features li .x { color: #444; }
-
-  /* ─── WIREFRAMES ─── */
-  #wireframes { padding: 8rem 0; }
-
-  .wireframes-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 2rem;
-  }
-
-  .wf-card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-  }
-
-  .wf-screen {
-    background: var(--bg3);
-    aspect-ratio: 16/9;
-    position: relative;
-    overflow: hidden;
-    padding: 1.5rem;
-    display: flex; flex-direction: column; gap: 0.8rem;
-  }
-
-  .wf-topbar {
-    display: flex; align-items: center; gap: 0.5rem;
-    margin-bottom: 0.3rem;
-  }
-  .wf-tdb { width: 8px; height: 8px; border-radius: 50%; }
-  .wf-tdb.r { background: #ff5f56; }
-  .wf-tdb.y { background: #ffbd2e; }
-  .wf-tdb.g { background: #27c93f; }
-
-  .wf-upload-zone {
-    flex: 1;
-    border: 2px dashed rgba(0,212,255,0.3);
-    border-radius: 8px;
-    display: flex; flex-direction: column;
-    align-items: center; justify-content: center;
-    gap: 0.5rem;
-    font-size: 0.7rem;
-    color: var(--muted);
-  }
-  .wf-upload-zone .icon { font-size: 2rem; opacity: 0.5; }
-
-  .wf-pills {
-    display: flex; gap: 0.4rem; flex-wrap: wrap;
-  }
-  .wf-pill {
-    background: rgba(0,102,255,0.2);
-    border: 1px solid rgba(0,102,255,0.4);
-    border-radius: 4px;
-    padding: 0.25rem 0.7rem;
-    font-size: 0.6rem;
-    color: #6b9fff;
-  }
-  .wf-pill.active {
-    background: rgba(0,212,255,0.2);
-    border-color: var(--cyan);
-    color: var(--cyan);
-  }
-
-  .wf-btn {
-    background: linear-gradient(90deg, var(--blue), var(--cyan));
-    color: #000;
-    border-radius: 4px;
-    padding: 0.5rem 1rem;
-    font-size: 0.65rem;
-    font-weight: 700;
-    text-align: center;
-    width: 100%;
-  }
-
-  .wf-split { display: flex; gap: 0.8rem; flex: 1; }
-
-  .wf-left {
-    flex: 1;
-    background: var(--bg2);
-    border-radius: 6px;
-    display: flex; flex-direction: column;
-    padding: 0.5rem;
-    gap: 0.4rem;
-  }
-
-  .wf-img-placeholder {
-    flex: 1;
-    background: rgba(0,212,255,0.05);
-    border: 1px solid rgba(0,212,255,0.1);
-    border-radius: 4px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 1.5rem; opacity: 0.4;
-  }
-
-  .wf-badge-row {
-    display: flex; gap: 0.3rem; flex-wrap: wrap;
-  }
-  .wf-badge {
-    border-radius: 3px;
-    padding: 0.15rem 0.4rem;
-    font-size: 0.5rem;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-  }
-  .wf-badge.crit { background: rgba(255,51,102,0.2); color: var(--red); }
-  .wf-badge.high { background: rgba(255,150,50,0.2); color: #ff9632; }
-  .wf-badge.med { background: rgba(255,204,0,0.2); color: var(--yellow); }
-  .wf-badge.low { background: rgba(0,230,118,0.2); color: #00e676; }
-
-  .wf-right {
-    flex: 1.2;
-    background: var(--bg2);
-    border-radius: 6px;
-    padding: 0.5rem;
-    display: flex; flex-direction: column; gap: 0.4rem;
-  }
-
-  .wf-finding {
-    background: rgba(255,51,102,0.08);
-    border-left: 2px solid var(--red);
-    padding: 0.4rem 0.6rem;
-    border-radius: 0 4px 4px 0;
-    font-size: 0.55rem;
-    color: var(--muted);
-  }
-  .wf-finding .label {
-    color: var(--red);
-    font-weight: 700;
-    font-size: 0.5rem;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-  }
-
-  .wf-info {
-    padding: 1.2rem 1.5rem;
-  }
-  .wf-screen-num {
-    font-size: 0.65rem;
-    color: var(--cyan);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    margin-bottom: 0.3rem;
-  }
-  .wf-title {
-    font-family: 'Syne', sans-serif;
-    font-size: 0.95rem;
-    font-weight: 700;
-    margin-bottom: 0.3rem;
-  }
-  .wf-desc {
-    font-size: 0.73rem;
-    color: var(--muted);
-    line-height: 1.7;
-  }
-
-  /* History table mock */
-  .wf-table {
-    flex: 1;
-    display: flex; flex-direction: column; gap: 0.3rem;
-    font-size: 0.55rem;
-  }
-  .wf-row {
-    display: flex; gap: 0.5rem; align-items: center;
-    padding: 0.3rem 0.5rem;
-    background: rgba(255,255,255,0.03);
-    border-radius: 3px;
-  }
-  .wf-thumb {
-    width: 20px; height: 14px;
-    background: rgba(0,212,255,0.1);
-    border-radius: 2px;
-    flex-shrink: 0;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 0.5rem;
-  }
-  .wf-row-name { flex: 1; color: var(--text); }
-  .wf-row-meta { color: var(--muted); }
-
-  /* Code pane */
-  .wf-code-pane {
-    flex: 1;
-    background: var(--bg);
-    border-radius: 6px;
-    padding: 0.5rem;
-    font-size: 0.5rem;
-    line-height: 1.8;
-    overflow: hidden;
-  }
-  .c-blue { color: #79b8ff; }
-  .c-green { color: #85e89d; }
-  .c-orange { color: #ffab70; }
-  .c-gray { color: #6a737d; }
 
   /* ─── TEAM ─── */
   #team {
@@ -1030,21 +582,24 @@
   /* ─── RESPONSIVE ─── */
   @media (max-width: 900px) {
     nav { padding: 1rem 1.5rem; }
-    nav ul { display: none; }
+    nav ul { gap:12px; display:flex; }
+    nav li:not(:nth-last-child(-n+2)) { display:none; }
+    nav .nav-cta { padding:8px; font-size:12px; }
+    nav .logo { font-size:16px; }
     .features-grid { grid-template-columns: repeat(2, 1fr); }
-    .tech-grid { grid-template-columns: 1fr 1fr; }
-    .pricing-grid { grid-template-columns: 1fr; max-width: 380px; }
+
+
     .mvp-grid { grid-template-columns: repeat(2, 1fr); }
-    .problem-grid { grid-template-columns: 1fr; }
-    .prob-card.highlight { grid-column: span 1; }
-    .wireframes-grid { grid-template-columns: 1fr; }
+
+
+
     h1 { font-size: clamp(2.5rem, 8vw, 4rem); }
   }
 
   @media (max-width: 600px) {
-    nav { padding: 1rem; }
+    nav { padding: 0.8rem; flex-wrap:wrap; gap:8px; }
     .features-grid { grid-template-columns: 1fr; }
-    .tech-grid { grid-template-columns: 1fr; }
+
     .mvp-grid { grid-template-columns: repeat(2, 1fr); }
     .stat-bar { flex-wrap: wrap; }
     .stat-item { flex: 0 0 50%; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
@@ -1072,6 +627,15 @@
     .analyzer-report-actions button,.analyzer-report-actions a{flex:1;text-align:center}
   }
 </style>
+<style>
+    @media(min-width:901px){#features .features-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    .review-options { margin:12px 0; color:#b1c4dd; font:normal 13px/1.55 system-ui; }
+    .review-options label { display:flex; align-items:center; gap:8px; margin-top:8px; color:#eef6ff; cursor:pointer }
+    #saveReview { width:16px; height:16px; accent-color:#43daf5 }
+    #cancelReview { background:transparent; border:1px solid #7291ad; border-radius:8px; color:#dfebfa; padding:9px 16px; margin:10px 0; cursor:pointer }
+    :focus-visible,.dropzone:focus-within { outline:2px solid #66e0ff; outline-offset:3px }
+    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}.reveal,.finding{opacity:1!important;transform:none!important}}
+  </style>
 </head>
 <body>
 
@@ -1086,11 +650,11 @@
     Vision<span>Codex</span>
   </div>
   <ul>
-    <li><a href="#problem">Problem</a></li>
+    <li><a href="#analyzer">Try it</a></li>
     <li><a href="#features">Features</a></li>
     <li><a href="#process">How It Works</a></li>
     <li><a href="#tech">Tech Stack</a></li>
-    <li><a href="#pricing">Pricing</a></li>
+    <li><a href="./history.html">History</a></li>
     <li><a href="./analyze.html" class="nav-cta">Open Dashboard</a></li>
   </ul>
 </nav>
@@ -1102,12 +666,11 @@
     Vision Codex — Visual AI code reviews
   </div>
   <h1>
-    See the bugs your<br/>
-    <span class="gradient-text">code can't hide</span>
+    Review code from a<br/>
+    <span class="gradient-text">screenshot</span>
   </h1>
   <p class="hero-sub">
-    AI-powered visual code review that analyzes screenshots, architecture diagrams, 
-    flowcharts, and wireframes — powered by Google Gemini with a secure Render backend.
+    Find potential issues in code, diagrams and flowcharts, or turn a wireframe into React with Google Gemini.
   </p>
   <div class="hero-bee">
     <img src="./assets/bee-7.svg" alt="BEE-7, the robotic bee review assistant"/>
@@ -1124,7 +687,7 @@
       <div class="t-dot t-red"></div>
       <div class="t-dot t-yellow"></div>
       <div class="t-dot t-green"></div>
-      <span class="terminal-title">vision-codex — analysis output</span>
+      <span class="terminal-title">vision-codex — sample output</span>
     </div>
     <div class="terminal-body">
       <div><span class="t-comment">// Analyzing: system_architecture.png</span></div>
@@ -1139,7 +702,7 @@
       <div><span class="t-ok">✔ SUGGESTION</span>: Add Redis cache + read replicas</div>
       <div><span class="t-ok">✔ SUGGESTION</span>: Implement async message queue</div>
       <div><br/></div>
-      <div><span class="t-str">Analysis complete</span> · 5 issues · 2 critical · <span class="t-val">~60% review time saved</span> <span class="t-cursor"></span></div>
+      <div><span class="t-str">Analysis complete</span> · 5 issues · 1 critical · <span class="t-val">2 suggestions</span> <span class="t-cursor"></span></div>
     </div>
   </div>
 </section>
@@ -1147,20 +710,20 @@
 <!-- ─── STAT BAR ─── -->
 <div class="stat-bar">
   <div class="stat-item reveal">
-    <span class="stat-num">60%</span>
-    <span class="stat-label">Review Time Saved</span>
+    <span class="stat-num">4</span>
+    <span class="stat-label">Review modes</span>
   </div>
   <div class="stat-item reveal">
-    <span class="stat-num">7</span>
-    <span class="stat-label">Core Features</span>
+    <span class="stat-num">3</span>
+    <span class="stat-label">Image formats</span>
   </div>
   <div class="stat-item reveal">
-    <span class="stat-num">&lt;5s</span>
-    <span class="stat-label">Analysis Turnaround</span>
+    <span class="stat-num">8 MB</span>
+    <span class="stat-label">Upload limit</span>
   </div>
   <div class="stat-item reveal">
-    <span class="stat-num">$0</span>
-    <span class="stat-label">Free to Start</span>
+    <span class="stat-num">50</span>
+    <span class="stat-label">Local reviews</span>
   </div>
 </div>
 
@@ -1173,7 +736,7 @@
       <p class="section-sub">Upload a screenshot, architecture diagram, flowchart, or wireframe and get practical findings from Gemini Vision.</p>
     </div>
     <div class="analyzer-shell reveal">
-      <div class="analyzer-dropzone" id="analyzerDropzone">
+      <div class="analyzer-dropzone" id="analyzerDropzone" role="button" tabindex="0" aria-label="Choose an image">
         <span class="icon">📁</span>
         <p><strong id="analyzerFileLabel">Drop your visual artifact here</strong></p>
         <p>PNG · JPG · WEBP · up to 8MB</p>
@@ -1186,7 +749,13 @@
         <button type="button" class="analyzer-mode" data-mode="performance">⚡ Performance</button>
         <button type="button" class="analyzer-mode" data-mode="wireframe">🎨 Wireframe → React</button>
       </div>
-      <button type="button" class="analyzer-submit" id="analyzerSubmit" disabled>▶ Analyze with Gemini Vision</button>
+      <div class="review-options">
+          Paste a screenshot or choose an image up to 8 MB and 20 megapixels.
+          Remove secrets first. Analyze sends the image to our server and Google Gemini.
+          <label><input type="checkbox" id="saveReview" checked> Save this review in browser history</label>
+        </div>
+        <button type="button" class="analyzer-submit" id="analyzerSubmit" disabled>▶ Analyze with Gemini Vision</button>
+        <button type="button" id="cancelReview" hidden>Stop waiting</button>
       <div class="analyzer-status" id="analyzerStatus" aria-live="polite"></div>
       <div class="analyzer-error" id="analyzerError" role="alert"></div>
       <div class="analyzer-results" id="analyzerResults">
@@ -1203,517 +772,90 @@
   </div>
 </section>
 
-<!-- ─── PROBLEM ─── -->
-<section id="problem">
-  <div class="container">
-    <div class="section-header reveal">
-      <div class="section-tag">// The Problem</div>
-      <h2>Visual artifacts are a<br/><span class="gradient-text">blind spot</span></h2>
-      <p class="section-sub">Developers spend hours manually reviewing code screenshots, whiteboards, and architecture diagrams. Existing AI tools only understand text.</p>
-    </div>
-    <div class="problem-grid reveal">
-      <div class="prob-card">
-        <div class="prob-icon">📸</div>
-        <h3>Visual Artifacts Ignored</h3>
-        <p>GitHub Copilot, Tabnine, ChatGPT — all text-to-code. None of them can read a whiteboard photo, a code screenshot, or an architecture diagram.</p>
-      </div>
-      <div class="prob-card">
-        <div class="prob-icon">🐛</div>
-        <h3>Bugs Found Too Late</h3>
-        <p>Security flaws and architectural vulnerabilities discovered in production — not at the design phase when they are cheapest to fix.</p>
-      </div>
-      <div class="prob-card">
-        <div class="prob-icon">⏱</div>
-        <h3>Slow Review Cycles</h3>
-        <p>Manual code reviews of visual artifacts take hours per session, slowing down sprint velocity and team throughput significantly.</p>
-      </div>
-      <div class="prob-card highlight">
-        <div class="prob-icon">🎯</div>
-        <h3>Vision Codex: Vision-to-Insights</h3>
-        <p>The first multimodal code review tool that transforms any visual developer artifact — code screenshot, whiteboard, architecture diagram, or wireframe — into actionable AI-powered insights. Powered by Google Gemini Vision on Google Cloud.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ─── FEATURES ─── -->
+<!-- Review modes -->
 <section id="features">
   <div class="container">
     <div class="section-header reveal">
-      <div class="section-tag">// Core Features</div>
-      <h2>Everything you need to<br/><span class="gradient-text">review visually</span></h2>
-      <p class="section-sub">Seven AI-powered capabilities built on Google Gemini Vision for the complete visual code review workflow.</p>
+      <div class="section-tag">// Review modes</div>
+      <h2>What do you want to check?</h2>
     </div>
     <div class="features-grid reveal">
-
       <div class="feat-card">
-        <div class="feat-num">01 / 07</div>
-        <span class="feat-icon">🏗️</span>
-        <h3>Architecture Vulnerability Analysis</h3>
-        <p>Upload system architecture diagrams. Gemini Vision identifies single points of failure, missing redundancy, and design anti-patterns instantly.</p>
+        <div class="feat-num">01 / 04</div>
+        <h3>Architecture</h3>
+        <p>Trace dependencies in a system diagram and look for single points of failure.</p>
       </div>
-
       <div class="feat-card">
-        <div class="feat-num">02 / 07</div>
-        <span class="feat-icon">🔐</span>
-        <h3>Security Flaw Detection</h3>
-        <p>Detects insecure data flows, missing authentication layers, and exposed endpoints directly from visual flowcharts and diagrams.</p>
+        <div class="feat-num">02 / 04</div>
+        <h3>Security</h3>
+        <p>Review a flowchart for missing access checks or sensitive data crossing trust boundaries.</p>
       </div>
-
       <div class="feat-card">
-        <div class="feat-num">03 / 07</div>
-        <span class="feat-icon">⚡</span>
-        <h3>Performance Bottleneck Prediction</h3>
-        <p>Flags N+1 query patterns, synchronous bottlenecks, and scalability risks from system diagrams before you write a single line.</p>
+        <div class="feat-num">03 / 04</div>
+        <h3>Performance</h3>
+        <p>Spot repeated queries and blocking calls in screenshots. Verify each suggestion with a profiler.</p>
       </div>
-
       <div class="feat-card">
-        <div class="feat-num">04 / 07</div>
-        <span class="feat-icon">🎨</span>
-        <h3>Wireframe → React Converter</h3>
-        <p>Upload hand-drawn or digital wireframes and receive production-ready React component code with Tailwind CSS styling in under 5 seconds.</p>
+        <div class="feat-num">04 / 04</div>
+        <h3>Wireframe to React</h3>
+        <p>Turn a sketch into a React component with Tailwind CSS. Inspect the generated source before running it.</p>
       </div>
-
-      <div class="feat-card">
-        <div class="feat-num">05 / 07</div>
-        <span class="feat-icon">📷</span>
-        <h3>Code Screenshot Review</h3>
-        <p>Paste or upload code screenshots for instant AI-powered review: bugs, style issues, and security vulnerabilities highlighted with severity levels.</p>
-      </div>
-
-      <div class="feat-card">
-        <div class="feat-num">06 / 07</div>
-        <span class="feat-icon">🧩</span>
-        <h3>VS Code Extension</h3>
-        <p>Trigger analysis from within the IDE without switching context. Findings appear inline in the Problems panel with one-click Apply Fix.</p>
-      </div>
-
-      <div class="feat-card" style="grid-column: span 3; background: linear-gradient(135deg, rgba(0,102,255,0.1), rgba(0,212,255,0.05));">
-        <div class="feat-num">07 / 07</div>
-        <span class="feat-icon">📊</span>
-        <h3>Review History Dashboard</h3>
-        <p>Track all past reviews, issues found, and fixes applied across the team. Filterable table with timestamps, artifact thumbnails, issue counts, and full report links. Full audit trail via Google Firestore.</p>
-      </div>
-
     </div>
   </div>
 </section>
 
-<!-- ─── PROCESS ─── -->
 <section id="process">
   <div class="container">
     <div class="section-header reveal">
-      <div class="section-tag">// How It Works</div>
-      <h2>From image to<br/><span class="gradient-text">insights in 7 steps</span></h2>
-      <p class="section-sub">A seamless pipeline from visual artifact upload to actionable AI findings, stored and accessible for your whole team.</p>
+      <div class="section-tag">// How it works</div>
+      <h2>From screenshot to report</h2>
     </div>
-
-    <div class="process-steps reveal">
-
-      <div class="step">
-        <div class="step-num">01</div>
-        <div class="step-content">
-          <div class="step-tag">Upload</div>
-          <h3>Developer uploads a visual artifact</h3>
-          <p>Code screenshot, architecture diagram, whiteboard photo, or wireframe — via the web app or directly from the VS Code extension sidebar.</p>
-        </div>
+    <div class="features-grid reveal">
+      <div class="feat-card">
+        <div class="feat-num">01 / 03</div>
+        <h3>Choose your image</h3>
+        <p>Paste or drop one PNG, JPEG or WebP. Crop out credentials and private data before submitting.</p>
       </div>
-
-      <div class="step">
-        <div class="step-num">02</div>
-        <div class="step-content">
-          <div class="step-tag">Cloud Run</div>
-          <h3>Secure preprocessing on Google Cloud Run</h3>
-          <p>The image is securely transmitted to Google Cloud Run, where it is resized, formatted, and passed to the Gemini 1.5 Pro Vision API.</p>
-        </div>
+      <div class="feat-card">
+        <div class="feat-num">02 / 03</div>
+        <h3>Check the evidence</h3>
+        <p>Open the dashboard to match findings to estimated regions. AI can miss issues or highlight the wrong area.</p>
       </div>
-
-      <div class="step">
-        <div class="step-num">03</div>
-        <div class="step-content">
-          <div class="step-tag">Gemini Vision</div>
-          <h3>Multimodal analysis by Gemini  3.6 Flash</h3>
-          <p>Gemini Vision performs deep multimodal analysis based on the selected mode: Security, Architecture, Performance, or Wireframe-to-React.</p>
-        </div>
+      <div class="feat-card">
+        <div class="feat-num">03 / 03</div>
+        <h3>Keep a copy</h3>
+        <p>Export HTML or Markdown. Optional browser history keeps up to 50 reviews on this device. Export JSON to move them.</p>
       </div>
-
-      <div class="step">
-        <div class="step-num">04</div>
-        <div class="step-content">
-          <div class="step-tag">FastAPI Backend</div>
-          <h3>Results structured as JSON</h3>
-          <p>The FastAPI backend on Cloud Run structures findings as JSON: identified issues, severity levels, explanations, and suggested fixes.</p>
-        </div>
-      </div>
-
-      <div class="step">
-        <div class="step-num">05</div>
-        <div class="step-content">
-          <div class="step-tag">React Frontend</div>
-          <h3>Interactive report rendered instantly</h3>
-          <p>The React + Tailwind frontend renders findings as an interactive report with highlighted severity badges and actionable recommendations.</p>
-        </div>
-      </div>
-
-      <div class="step">
-        <div class="step-num">06</div>
-        <div class="step-content">
-          <div class="step-tag">Wireframe Mode</div>
-          <h3>Live React component preview</h3>
-          <p>For wireframe inputs, a React component is generated and displayed in a live preview pane with Copy Code and Download options.</p>
-        </div>
-      </div>
-
-      <div class="step">
-        <div class="step-num">07</div>
-        <div class="step-content">
-          <div class="step-tag">Firestore</div>
-          <h3>Stored for team audit trail</h3>
-          <p>Results are stored in Firestore linked to the user account, enabling team review history, audit trails, and collaborative access.</p>
-        </div>
-      </div>
-
     </div>
   </div>
 </section>
 
-<!-- ─── WIREFRAMES ─── -->
-<section id="wireframes">
-  <div class="container">
-    <div class="section-header reveal">
-      <div class="section-tag">// UI Screens</div>
-      <h2>Five screens.<br/><span class="gradient-text">One workflow.</span></h2>
-    </div>
-
-    <div class="wireframes-grid reveal">
-
-      <!-- Screen 1: Upload -->
-      <div class="wf-card">
-        <div class="wf-screen">
-          <div class="wf-topbar">
-            <div class="wf-tdb r"></div><div class="wf-tdb y"></div><div class="wf-tdb g"></div>
-            <span style="font-size:0.55rem; color:var(--muted); margin-left:0.5rem;">visioncodex.app / analyze</span>
-          </div>
-          <div class="wf-upload-zone">
-            <span class="icon">📁</span>
-            <span>Drop your visual artifact here</span>
-            <span style="font-size:0.55rem; opacity:0.5">PNG · JPG · SVG · PDF</span>
-          </div>
-          <div class="wf-pills">
-            <span class="wf-pill active">🔐 Security</span>
-            <span class="wf-pill">🏗️ Architecture</span>
-            <span class="wf-pill">⚡ Performance</span>
-            <span class="wf-pill">🎨 Wireframe→React</span>
-          </div>
-          <a class="wf-btn" href="#analyzer">▶ Analyze with Gemini Vision</a>
-        </div>
-        <div class="wf-info">
-          <div class="wf-screen-num">Screen 01</div>
-          <div class="wf-title">Upload & Analysis Selector</div>
-          <div class="wf-desc">Drag-and-drop zone with analysis mode selector and a prominent Analyze CTA.</div>
-        </div>
-      </div>
-
-      <!-- Screen 2: Results -->
-      <div class="wf-card">
-        <div class="wf-screen">
-          <div class="wf-topbar">
-            <div class="wf-tdb r"></div><div class="wf-tdb y"></div><div class="wf-tdb g"></div>
-            <span style="font-size:0.55rem; color:var(--muted); margin-left:0.5rem;">visioncodex.app / results</span>
-          </div>
-          <div class="wf-split">
-            <div class="wf-left">
-              <div class="wf-img-placeholder">📐</div>
-              <div class="wf-badge-row">
-                <span class="wf-badge crit">CRITICAL ×2</span>
-                <span class="wf-badge high">HIGH ×3</span>
-                <span class="wf-badge med">MED ×1</span>
-              </div>
-            </div>
-            <div class="wf-right">
-              <div class="wf-finding">
-                <div class="label">⚠ CRITICAL</div>
-                Single point of failure on database layer — no read replicas
-              </div>
-              <div class="wf-finding">
-                <div class="label">⚠ HIGH</div>
-                Missing load balancer between API gateway and services
-              </div>
-              <div class="wf-finding" style="border-left-color: var(--yellow); background: rgba(255,204,0,0.06);">
-                <div class="label" style="color:var(--yellow)">⚡ PERF</div>
-                N+1 query pattern detected in UserService
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="wf-info">
-          <div class="wf-screen-num">Screen 02</div>
-          <div class="wf-title">Results Dashboard</div>
-          <div class="wf-desc">Split view — uploaded image with overlaid markers left; findings with severity badges right.</div>
-        </div>
-      </div>
-
-      <!-- Screen 3: Wireframe to React -->
-      <div class="wf-card">
-        <div class="wf-screen">
-          <div class="wf-topbar">
-            <div class="wf-tdb r"></div><div class="wf-tdb y"></div><div class="wf-tdb g"></div>
-            <span style="font-size:0.55rem; color:var(--muted); margin-left:0.5rem;">Wireframe → React Output</span>
-          </div>
-          <div class="wf-split">
-            <div class="wf-left" style="align-items:center; justify-content:center; gap:0.3rem;">
-              <span style="font-size:1.5rem; opacity:0.4">✏️</span>
-              <span style="font-size:0.55rem; color:var(--muted)">login_wireframe.jpg</span>
-            </div>
-            <div class="wf-code-pane">
-              <span class="c-blue">const</span> <span class="c-orange">LoginForm</span> = <span class="c-blue">() =&gt;</span> {"{"}
-              <br/>&nbsp;&nbsp;<span class="c-blue">return</span> (
-              <br/>&nbsp;&nbsp;&nbsp;&nbsp;<span class="c-green">&lt;form</span> <span class="c-orange">className</span>=<span class="c-green">"flex flex-col gap-4"</span><span class="c-green">&gt;</span>
-              <br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="c-green">&lt;input</span> <span class="c-orange">type</span>=<span class="c-green">"email"</span><span class="c-green">/&gt;</span>
-              <br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="c-green">&lt;input</span> <span class="c-orange">type</span>=<span class="c-green">"password"</span><span class="c-green">/&gt;</span>
-              <br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="c-green">&lt;button</span> <span class="c-orange">type</span>=<span class="c-green">"submit"</span><span class="c-green">&gt;</span>Login<span class="c-green">&lt;/button&gt;</span>
-              <br/>&nbsp;&nbsp;&nbsp;&nbsp;<span class="c-green">&lt;/form&gt;</span>
-              <br/>&nbsp;&nbsp;);
-              <br/>{"}"};
-            </div>
-          </div>
-          <div style="display:flex; gap:0.5rem; margin-top:0.3rem;">
-            <div style="flex:1; background:rgba(0,212,255,0.1); border:1px solid rgba(0,212,255,0.2); border-radius:4px; text-align:center; padding:0.4rem; font-size:0.6rem; color:var(--cyan);">📋 Copy Code</div>
-            <div style="flex:1; background:rgba(0,102,255,0.1); border:1px solid rgba(0,102,255,0.2); border-radius:4px; text-align:center; padding:0.4rem; font-size:0.6rem; color:#6b9fff;">⬇ Download</div>
-          </div>
-        </div>
-        <div class="wf-info">
-          <div class="wf-screen-num">Screen 03</div>
-          <div class="wf-title">Wireframe → React Output</div>
-          <div class="wf-desc">Side-by-side wireframe image and generated React component with live preview and export actions.</div>
-        </div>
-      </div>
-
-      <!-- Screen 4: History -->
-      <div class="wf-card">
-        <div class="wf-screen">
-          <div class="wf-topbar">
-            <div class="wf-tdb r"></div><div class="wf-tdb y"></div><div class="wf-tdb g"></div>
-            <span style="font-size:0.55rem; color:var(--muted); margin-left:0.5rem;">Review History</span>
-          </div>
-          <div style="display:flex; gap:0.4rem; margin-bottom:0.4rem;">
-            <div style="background:rgba(0,212,255,0.1); border:1px solid rgba(0,212,255,0.2); border-radius:3px; padding:0.2rem 0.6rem; font-size:0.55rem; color:var(--cyan);">All</div>
-            <div style="background:var(--bg2); border:1px solid var(--border); border-radius:3px; padding:0.2rem 0.6rem; font-size:0.55rem; color:var(--muted);">Security</div>
-            <div style="background:var(--bg2); border:1px solid var(--border); border-radius:3px; padding:0.2rem 0.6rem; font-size:0.55rem; color:var(--muted);">Architecture</div>
-          </div>
-          <div class="wf-table">
-            <div class="wf-row">
-              <div class="wf-thumb">🏗</div>
-              <div class="wf-row-name">system_arch_v2.png</div>
-              <div class="wf-badge crit" style="font-size:0.45rem; padding:0.1rem 0.3rem;">5 issues</div>
-              <div class="wf-row-meta">2h ago</div>
-            </div>
-            <div class="wf-row">
-              <div class="wf-thumb">📷</div>
-              <div class="wf-row-name">auth_service.jpg</div>
-              <div class="wf-badge high" style="font-size:0.45rem; padding:0.1rem 0.3rem;">2 issues</div>
-              <div class="wf-row-meta">1d ago</div>
-            </div>
-            <div class="wf-row">
-              <div class="wf-thumb">✏️</div>
-              <div class="wf-row-name">login_wireframe.png</div>
-              <div class="wf-badge low" style="font-size:0.45rem; padding:0.1rem 0.3rem;">React gen</div>
-              <div class="wf-row-meta">2d ago</div>
-            </div>
-            <div class="wf-row">
-              <div class="wf-thumb">📊</div>
-              <div class="wf-row-name">db_schema_flow.png</div>
-              <div class="wf-badge med" style="font-size:0.45rem; padding:0.1rem 0.3rem;">3 issues</div>
-              <div class="wf-row-meta">3d ago</div>
-            </div>
-          </div>
-        </div>
-        <div class="wf-info">
-          <div class="wf-screen-num">Screen 04</div>
-          <div class="wf-title">Review History Page</div>
-          <div class="wf-desc">Filterable table of past analyses with timestamps, thumbnails, issue counts, and report links.</div>
-        </div>
-      </div>
-
-    </div>
-  </div>
-</section>
-
-<!-- ─── TECH STACK ─── -->
 <section id="tech">
   <div class="container">
     <div class="section-header reveal">
-      <div class="section-tag">// Tech Stack</div>
-      <h2>Built entirely on<br/><span class="gradient-text">Google Cloud</span></h2>
-      <p class="section-sub">Every layer of Vision Codex uses Google's infrastructure — from Gemini Vision AI to Firebase auth to Cloud Run deployment.</p>
+      <div class="section-tag">// Technology</div>
+      <h2>Where your data goes</h2>
     </div>
-
-    <div class="tech-grid reveal">
-
-      <div class="tech-category">
-        <h3>🤖 AI / ML</h3>
-        <div class="tech-item">
-          <div class="tech-dot dot-ai"></div>
-          <span class="tech-name">Gemini 1.5 Pro Vision</span>
-          <span class="tech-desc">Core engine</span>
-        </div>
-        <div class="tech-item">
-          <div class="tech-dot dot-ai"></div>
-          <span class="tech-name">Vertex AI</span>
-          <span class="tech-desc">Model hosting</span>
-        </div>
+    <div class="features-grid reveal">
+      <div class="feat-card">
+        <div class="feat-num">01 / 03</div>
+        <h3>Browser</h3>
+        <p>GitHub Pages hosts the interface. Image previews stay in your browser until you click Analyze.</p>
       </div>
-
-      <div class="tech-category">
-        <h3>🖥️ Frontend</h3>
-        <div class="tech-item">
-          <div class="tech-dot dot-fe"></div>
-          <span class="tech-name">React 18 + TypeScript</span>
-          <span class="tech-desc">Web UI</span>
-        </div>
-        <div class="tech-item">
-          <div class="tech-dot dot-fe"></div>
-          <span class="tech-name">Tailwind CSS</span>
-          <span class="tech-desc">Styling</span>
-        </div>
-        <div class="tech-item">
-          <div class="tech-dot dot-fe"></div>
-          <span class="tech-name">VS Code Extension API</span>
-          <span class="tech-desc">IDE integration</span>
-        </div>
+      <div class="feat-card">
+        <div class="feat-num">02 / 03</div>
+        <h3>Review API</h3>
+        <p>FastAPI on Render checks the image format and dimensions, then sends the image to Google Gemini.</p>
       </div>
-
-      <div class="tech-category">
-        <h3>⚙️ Backend</h3>
-        <div class="tech-item">
-          <div class="tech-dot dot-be"></div>
-          <span class="tech-name">Python FastAPI</span>
-          <span class="tech-desc">REST API</span>
-        </div>
-        <div class="tech-item">
-          <div class="tech-dot dot-be"></div>
-          <span class="tech-name">Google Cloud Run</span>
-          <span class="tech-desc">Serverless</span>
-        </div>
-        <div class="tech-item">
-          <div class="tech-dot dot-be"></div>
-          <span class="tech-name">Docker</span>
-          <span class="tech-desc">Containers</span>
-        </div>
+      <div class="feat-card">
+        <div class="feat-num">03 / 03</div>
+        <h3>Local history</h3>
+        <p>Saved reviews include filenames, findings and generated code. The original image is excluded. Anyone using this browser profile may see saved reviews.</p>
       </div>
-
-      <div class="tech-category">
-        <h3>🗄️ Storage & Database</h3>
-        <div class="tech-item">
-          <div class="tech-dot dot-db"></div>
-          <span class="tech-name">Google Firestore</span>
-          <span class="tech-desc">NoSQL DB</span>
-        </div>
-        <div class="tech-item">
-          <div class="tech-dot dot-db"></div>
-          <span class="tech-name">Google Cloud Storage</span>
-          <span class="tech-desc">Artifacts</span>
-        </div>
-      </div>
-
-      <div class="tech-category">
-        <h3>🔒 Auth & Security</h3>
-        <div class="tech-item">
-          <div class="tech-dot dot-auth"></div>
-          <span class="tech-name">Firebase Authentication</span>
-          <span class="tech-desc">Google SSO</span>
-        </div>
-        <div class="tech-item">
-          <div class="tech-dot dot-auth"></div>
-          <span class="tech-name">Google Cloud IAM</span>
-          <span class="tech-desc">Permissions</span>
-        </div>
-      </div>
-
-      <div class="tech-category">
-        <h3>🚀 DevOps</h3>
-        <div class="tech-item">
-          <div class="tech-dot dot-dev"></div>
-          <span class="tech-name">Google Cloud Build</span>
-          <span class="tech-desc">CI/CD</span>
-        </div>
-        <div class="tech-item">
-          <div class="tech-dot dot-dev"></div>
-          <span class="tech-name">Cloud Logging & Monitoring</span>
-          <span class="tech-desc">Observability</span>
-        </div>
-        <div class="tech-item">
-          <div class="tech-dot dot-dev"></div>
-          <span class="tech-name">GitHub Actions</span>
-          <span class="tech-desc">Automation</span>
-        </div>
-      </div>
-
     </div>
   </div>
 </section>
 
-<!-- ─── PRICING ─── -->
-<section id="pricing">
-  <div class="container">
-    <div class="section-header reveal">
-      <div class="section-tag">// Pricing</div>
-      <h2>Freemium SaaS.<br/><span class="gradient-text">Start for free.</span></h2>
-      <p class="section-sub">MVP estimated total cost: $50–100/month. Revenue scales linearly with Cloud Run. Projected ~$3–5 per 1,000 analyses at scale.</p>
-    </div>
-
-    <div class="pricing-grid reveal">
-
-      <div class="price-card">
-        <div class="price-tier">Free</div>
-        <div class="price-amount"><sup>$</sup>0</div>
-        <div class="price-period">forever</div>
-        <ul class="price-features">
-          <li><span class="check">✓</span> 10 analyses / month</li>
-          <li><span class="check">✓</span> Code screenshot review</li>
-          <li><span class="check">✓</span> Architecture analysis</li>
-          <li><span class="check">✓</span> Review history (7 days)</li>
-          <li><span class="x">–</span> <span style="opacity:0.4">VS Code extension</span></li>
-          <li><span class="x">–</span> <span style="opacity:0.4">Team dashboard</span></li>
-        </ul>
-        <a href="#analyzer" class="btn-ghost" style="width:100%; text-align:center; justify-content:center; font-size:0.85rem; padding:0.8rem;">Get Started Free</a>
-      </div>
-
-      <div class="price-card featured">
-        <div class="price-tier">Pro</div>
-        <div class="price-amount"><sup>$</sup>15</div>
-        <div class="price-period">per user / month</div>
-        <ul class="price-features">
-          <li><span class="check">✓</span> Unlimited analyses</li>
-          <li><span class="check">✓</span> All analysis modes</li>
-          <li><span class="check">✓</span> Wireframe → React</li>
-          <li><span class="check">✓</span> VS Code extension</li>
-          <li><span class="check">✓</span> Unlimited history</li>
-          <li><span class="x">–</span> <span style="opacity:0.4">Team collaboration</span></li>
-        </ul>
-        <a href="#analyzer" class="btn-primary" style="width:100%; text-align:center; justify-content:center; font-size:0.85rem; padding:0.8rem;">Start Pro Trial</a>
-      </div>
-
-      <div class="price-card">
-        <div class="price-tier">Team</div>
-        <div class="price-amount"><sup>$</sup>49</div>
-        <div class="price-period">per team / month</div>
-        <ul class="price-features">
-          <li><span class="check">✓</span> Up to 10 seats</li>
-          <li><span class="check">✓</span> All Pro features</li>
-          <li><span class="check">✓</span> Shared review dashboard</li>
-          <li><span class="check">✓</span> Audit trail</li>
-          <li><span class="check">✓</span> Priority support</li>
-          <li><span class="check">✓</span> Custom integrations</li>
-        </ul>
-        <a href="mailto:solutionchallengesupport@hack2skill.com" class="btn-ghost" style="width:100%; text-align:center; justify-content:center; font-size:0.85rem; padding:0.8rem;">Contact Sales</a>
-      </div>
-
-    </div>
-  </div>
-</section>
-
-<!-- ─── TEAM ─── -->
 <section id="team">
   <div class="container">
     <div class="section-header reveal">
@@ -1743,7 +885,7 @@
     <div class="section-header reveal">
       <div class="section-tag">// Deliverables</div>
       <h2>Access Vision<br/><span class="gradient-text">Codex Now</span></h2>
-      <p class="section-sub">Explore the full prototype, source code, and 3-minute demo video built for Google Solution Challenge 2026.</p>
+      <p class="section-sub">Review an image, revisit saved findings or explore the source code.</p>
     </div>
 
     <div class="mvp-grid reveal">
@@ -1752,20 +894,20 @@
         <div class="mvp-label">Live MVP</div>
         <div class="mvp-sub">Try the prototype</div>
       </a>
-      <a href="mailto:solutionchallengesupport@hack2skill.com?subject=Vision%20Codex%20demo" class="mvp-link">
-        <div class="mvp-icon">🎬</div>
-        <div class="mvp-label">Demo Video</div>
-        <div class="mvp-sub">3-minute walkthrough</div>
+      <a href="./history.html" class="mvp-link">
+        <div class="mvp-icon">📚</div>
+        <div class="mvp-label">Saved reviews</div>
+        <div class="mvp-sub">Browse local history</div>
       </a>
-      <a href="https://github.com/" target="_blank" rel="noopener" class="mvp-link">
+      <a href="https://github.com/dibyadipto12345-pixel/Vision-Codex" target="_blank" rel="noopener" class="mvp-link">
         <div class="mvp-icon">🐙</div>
         <div class="mvp-label">GitHub Repo</div>
         <div class="mvp-sub">Public repository</div>
       </a>
-      <a href="#analyzer" class="mvp-link">
+      <a href="./analyze.html" class="mvp-link">
         <div class="mvp-icon">🔧</div>
-        <div class="mvp-label">Working Prototype</div>
-        <div class="mvp-sub">Full prototype link</div>
+        <div class="mvp-label">Visual dashboard</div>
+        <div class="mvp-sub">Inspect image regions</div>
       </a>
     </div>
   </div>
@@ -1783,16 +925,17 @@
         <div class="footer-copy">© 2026 Vision Codex · Google Solution Challenge · Team Vision Codex</div>
       </div>
       <div class="footer-links">
-        <a href="mailto:solutionchallengesupport@hack2skill.com">Support</a>
+        <a href="https://github.com/dibyadipto12345-pixel/Vision-Codex/issues">Support</a>
         <a href="#features">Features</a>
         <a href="#tech">Tech Stack</a>
-        <a href="#mvp">Demo</a>
+        <a href="#mvp">Project links</a>
       </div>
     </div>
   </div>
 </footer>
 
-<script src="./history-store.js"></script>
+<script src="./review-client.js"></script>
+  <script src="./history-store.js"></script>
 <script src="./report.js"></script>
 <script>
   // Live visual analyzer
@@ -1808,7 +951,14 @@
   const analyzerFindings = document.getElementById("analyzerFindings");
   const analyzerCode = document.getElementById("analyzerCode");
   const analyzerFileLabel = document.getElementById("analyzerFileLabel");
-  let analyzerFile = null;
+  let analyzerFile = null, reviewing = false;
+  VCClient.attachPaste(selectAnalyzerFile);
+  analyzerDropzone.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      analyzerFileInput.click();
+    }
+  });
   let analyzerMode = "security";
   let latestHomepageReview = null, homepageImageURL = null;
 
@@ -1832,8 +982,12 @@
   });
 
   function selectAnalyzerFile(file) {
-    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) return showAnalyzerError("Please choose a PNG, JPG, or WEBP image.");
-    if (file.size > 8 * 1024 * 1024) return showAnalyzerError("That file is larger than 8MB. Please choose a smaller image.");
+    if (reviewing) return;
+    analyzerFileInput.value = "";
+    const error = VCClient.checkFile(file);
+    if (error) return showAnalyzerError(error);
+    analyzerResults.style.display = "none";
+    analyzerStatus.textContent = "";
     analyzerFile = file;
     analyzerFileLabel.textContent = file.name;
     if (homepageImageURL) URL.revokeObjectURL(homepageImageURL);
@@ -1847,32 +1001,32 @@
   }
 
   analyzerSubmit.addEventListener("click", async () => {
-    if (!analyzerFile) return;
+    if (!analyzerFile || reviewing) return;
+    reviewing = true;
+    latestHomepageReview = null;
+    analyzerFileInput.disabled = true;
+    document.querySelectorAll(".analyzer-mode").forEach(button => button.disabled = true);
     analyzerSubmit.disabled = true;
     analyzerResults.style.display = "none";
     analyzerError.style.display = "none";
     analyzerStatus.textContent = `status: PROCESSING → Gemini Vision (${analyzerMode})...`;
-    const formData = new FormData();
-    formData.append("file", analyzerFile);
-    formData.append("mode", analyzerMode);
     try {
-      const response = await fetch(`${ANALYZER_API_BASE}/analyze`, { method: "POST", body: formData });
-      if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(error.detail || `Request failed with status ${response.status}`);
-      }
-      const data = await response.json();
+      const data = await VCClient.analyze(ANALYZER_API_BASE, analyzerFile, analyzerMode);
       latestHomepageReview = {...data, filename:analyzerFile.name,
         timestamp:new Date().toISOString()};
       renderAnalyzerResults(data);
       document.getElementById("analyzerReportActions").style.display = "flex";
-      try { VCReviewHistory.save(localStorage, data, analyzerFile.name); }
+      try { if (document.getElementById("saveReview").checked) VCReviewHistory.save(localStorage, data, analyzerFile.name); }
       catch (_) { showAnalyzerError("Review complete, but browser history could not be saved. Download the report instead."); }
       analyzerStatus.textContent = `Analysis complete · ${data.findings.length} finding(s)`;
     } catch (error) {
       showAnalyzerError(`Error: ${error.message}`);
       analyzerStatus.textContent = "";
-    } finally { analyzerSubmit.disabled = false; }
+    } finally {
+      reviewing = false;
+      analyzerSubmit.disabled = analyzerFileInput.disabled = false;
+      document.querySelectorAll(".analyzer-mode").forEach(button => button.disabled = false);
+    }
   });
 
   function renderAnalyzerResults(data) {
@@ -1908,7 +1062,7 @@
         observer.unobserve(entry.target);
       }
     });
-  }, { threshold: 0.1 });
+  }, { threshold: 0.01 });
   reveals.forEach(el => observer.observe(el));
 
   // Smooth active nav
